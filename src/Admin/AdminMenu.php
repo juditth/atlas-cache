@@ -12,6 +12,7 @@ use AtlasCache\Debug\Logger;
 use AtlasCache\DropIn\DropInInstaller;
 use AtlasCache\Queue\QueueRepository;
 use AtlasCache\Queue\QueueWorker;
+use AtlasCache\Request\RequestPolicy;
 use AtlasCache\Storage\CacheStorageInterface;
 use AtlasCache\WordPress\CacheWarmupPriorityResolver;
 use AtlasCache\WordPress\CompressionProbe;
@@ -69,12 +70,12 @@ final class AdminMenu
     public function register(): void
     {
         add_menu_page('Atlas Cache', 'Atlas Cache', 'manage_options', 'atlas-cache-tools', [$this, 'tools'], 'dashicons-performance', 58);
-        add_submenu_page('atlas-cache-tools', 'Tools', 'Tools', 'manage_options', 'atlas-cache-tools', [$this, 'tools']);
-        add_submenu_page('atlas-cache-tools', 'Settings', 'Settings', 'manage_options', 'atlas-cache-settings', [$this, 'settings']);
-        add_submenu_page('atlas-cache-tools', 'Cache rules', 'Cache rules', 'manage_options', 'atlas-cache-rules', [$this, 'rules']);
-        add_submenu_page('atlas-cache-tools', 'Queue', 'Queue', 'manage_options', 'atlas-cache-queue', [$this, 'queue']);
-        add_submenu_page('atlas-cache-tools', 'Log', 'Log', 'manage_options', 'atlas-cache-log', [$this, 'log']);
-        add_submenu_page('atlas-cache-tools', 'Diagnostics', 'Diagnostics', 'manage_options', 'atlas-cache-diagnostics', [$this, 'diagnostics']);
+        add_submenu_page('atlas-cache-tools', __('Tools', 'atlas-cache'), __('Tools', 'atlas-cache'), 'manage_options', 'atlas-cache-tools', [$this, 'tools']);
+        add_submenu_page('atlas-cache-tools', __('Settings', 'atlas-cache'), __('Settings', 'atlas-cache'), 'manage_options', 'atlas-cache-settings', [$this, 'settings']);
+        add_submenu_page('atlas-cache-tools', __('Cache rules', 'atlas-cache'), __('Cache rules', 'atlas-cache'), 'manage_options', 'atlas-cache-rules', [$this, 'rules']);
+        add_submenu_page('atlas-cache-tools', __('Queue', 'atlas-cache'), __('Queue', 'atlas-cache'), 'manage_options', 'atlas-cache-queue', [$this, 'queue']);
+        add_submenu_page('atlas-cache-tools', __('Log', 'atlas-cache'), __('Log', 'atlas-cache'), 'manage_options', 'atlas-cache-log', [$this, 'log']);
+        add_submenu_page('atlas-cache-tools', __('Diagnostics', 'atlas-cache'), __('Diagnostics', 'atlas-cache'), 'manage_options', 'atlas-cache-diagnostics', [$this, 'diagnostics']);
 
         // WordPress requires the parent slug to be registered first; display Tools before Diagnostics.
         global $submenu;
@@ -92,6 +93,12 @@ final class AdminMenu
             return;
         }
 
+        wp_enqueue_style(
+            'atlas-cache-ui',
+            ATLAS_CACHE_URL . 'assets/atlas-admin.css',
+            ['dashicons'],
+            (string) filemtime(ATLAS_CACHE_DIR . 'assets/atlas-admin.css')
+        );
         wp_enqueue_style(
             'atlas-cache-admin',
             ATLAS_CACHE_URL . 'assets/admin.css',
@@ -118,13 +125,13 @@ final class AdminMenu
             $adminBar->add_node([
                 'id' => 'atlas-cache-revalidate-page',
                 'parent' => 'atlas-cache',
-                'title' => 'Revalidate page',
+                'title' => __('Revalidate page', 'atlas-cache'),
                 'href' => $this->toolbarActionUrl('revalidate-page', $currentUrl, $this->currentRequestUrl()),
             ]);
             $adminBar->add_node([
                 'id' => 'atlas-cache-purge-page',
                 'parent' => 'atlas-cache',
-                'title' => 'Purge page',
+                'title' => __('Purge page', 'atlas-cache'),
                 'href' => $this->toolbarActionUrl('purge-page', $currentUrl, $this->currentRequestUrl()),
             ]);
         }
@@ -133,29 +140,29 @@ final class AdminMenu
             $adminBar->add_node([
                 'id' => 'atlas-cache-revalidate-site',
                 'parent' => 'atlas-cache',
-                'title' => 'Revalidate site',
+                'title' => __('Revalidate site', 'atlas-cache'),
                 'href' => $this->toolbarActionUrl('revalidate-site', '', $this->currentRequestUrl()),
             ]);
         }
         $adminBar->add_node([
             'id' => 'atlas-cache-purge-all',
             'parent' => 'atlas-cache',
-            'title' => 'Purge site',
+            'title' => __('Purge site', 'atlas-cache'),
             'href' => $this->toolbarActionUrl('purge-all', '', $this->currentRequestUrl()),
             'meta' => [
-                'onclick' => 'return confirm("Purge all site cache now and queue a rebuild if cache is enabled?");',
+                'onclick' => 'return confirm(' . wp_json_encode(__('Purge all site cache now and queue a rebuild if cache is enabled?', 'atlas-cache'), JSON_HEX_TAG | JSON_HEX_QUOT) . ');',
             ],
         ]);
         $adminBar->add_node([
             'id' => 'atlas-cache-queue',
             'parent' => 'atlas-cache',
-            'title' => 'Queue',
+            'title' => __('Queue', 'atlas-cache'),
             'href' => admin_url('admin.php?page=atlas-cache-queue'),
         ]);
         $adminBar->add_node([
             'id' => 'atlas-cache-settings',
             'parent' => 'atlas-cache',
-            'title' => 'Settings',
+            'title' => __('Settings', 'atlas-cache'),
             'href' => admin_url('admin.php?page=atlas-cache-settings'),
         ]);
     }
@@ -246,36 +253,41 @@ final class AdminMenu
     public function settings(): void
     {
         $settings = $this->settings->all();
-        $this->header('Settings');
+        $this->header(__('Control how public pages and static files are cached.', 'atlas-cache'));
         $this->notice();
         $tab = isset($_GET['tab']) && sanitize_key((string) $_GET['tab']) === 'browser-cache' ? 'browser-cache' : 'general';
-        echo '<nav class="nav-tab-wrapper" aria-label="Settings tabs">';
-        echo '<a class="nav-tab' . ($tab === 'general' ? ' nav-tab-active' : '') . '"' . ($tab === 'general' ? ' aria-current="page"' : '') . ' href="' . esc_url(admin_url('admin.php?page=atlas-cache-settings')) . '">General</a>';
-        echo '<a class="nav-tab' . ($tab === 'browser-cache' ? ' nav-tab-active' : '') . '"' . ($tab === 'browser-cache' ? ' aria-current="page"' : '') . ' href="' . esc_url(admin_url('admin.php?page=atlas-cache-settings&tab=browser-cache')) . '">Browser cache</a>';
+        echo '<nav class="aa-nav" aria-label="' . esc_attr__('Settings tabs', 'atlas-cache') . '">';
+        echo '<a' . ($tab === 'general' ? ' aria-current="page"' : '') . ' href="' . esc_url(admin_url('admin.php?page=atlas-cache-settings')) . '">' . esc_html__('General', 'atlas-cache') . '</a>';
+        echo '<a' . ($tab === 'browser-cache' ? ' aria-current="page"' : '') . ' href="' . esc_url(admin_url('admin.php?page=atlas-cache-settings&tab=browser-cache')) . '">' . esc_html__('Browser cache', 'atlas-cache') . '</a>';
         echo '</nav>';
         if ($tab === 'browser-cache') {
             $this->browserCacheSettings($settings);
             $this->footer();
             return;
         }
-        echo '<form method="post" class="atlas-cache-panel atlas-cache-form">';
+        echo '<form method="post" class="atlas-cache-form">';
         wp_nonce_field('atlas_cache_save_settings');
         echo '<input type="hidden" name="atlas_cache_save_settings" value="1">';
-        $this->mainCheckbox('enabled', 'Enable cache', $settings, 'Master switch for Atlas Cache. When off, Atlas Cache does not serve or store HTML, enqueue cache jobs, or run the queue worker.');
-        $this->number('ttl', 'TTL in seconds', $settings, 60, 31536000, 'After this time cached HTML is considered stale. With stale mode enabled, the old version can still be served while a new one is prepared.');
-        $this->number('site_revalidation_days', 'Automatic site revalidation interval (days)', $settings, 1, 365, 'Queues public URLs for background revalidation at this interval. The worker processes them in batches.');
-        $this->checkbox('stale_while_revalidate', 'Stale while revalidate', $settings, false, 'Visitors can keep receiving the last complete cached HTML while revalidation runs in the background.');
-        $this->number('worker_batch_size', 'URLs per worker run', $settings, 1, 50, 'How many queued URLs the worker may process in one run.');
+        echo '<details class="aa-section" open><summary><span class="dashicons dashicons-performance" aria-hidden="true"></span>' . esc_html__('Page cache', 'atlas-cache') . '</summary><div class="aa-body">';
+        $this->checkbox('enabled', __('Enable cache', 'atlas-cache'), $settings, false, __('Store public HTML and serve it to visitors who are signed out.', 'atlas-cache'));
+        $this->number('ttl', __('Cache lifetime (seconds)', 'atlas-cache'), $settings, 60, 31536000, __('How long a cached page stays fresh.', 'atlas-cache'));
+        $this->checkbox('stale_while_revalidate', __('Serve pages during refresh', 'atlas-cache'), $settings, false, __('Show the last cached version while a new one is generated.', 'atlas-cache'));
+        echo '</div></details>';
+        echo '<details class="aa-section"><summary><span class="dashicons dashicons-update" aria-hidden="true"></span>' . esc_html__('Background updates', 'atlas-cache') . '</summary><div class="aa-body">';
+        $this->number('site_revalidation_days', __('Refresh interval (days)', 'atlas-cache'), $settings, 1, 365, __('Queue all public pages for a refresh at this interval.', 'atlas-cache'));
+        $this->number('worker_batch_size', __('URLs per run', 'atlas-cache'), $settings, 1, 50, __('How many queued URLs the worker may process in one run.', 'atlas-cache'));
+        $this->number('content_change_debounce_minutes', __('Delay after edits (minutes)', 'atlas-cache'), $settings, 0, 1440, __('Wait this long after the last edit before refreshing the page.', 'atlas-cache'));
+        echo '</div></details>';
         $this->renderPostTypePriorityTable($settings);
-        $this->number('content_change_debounce_minutes', 'Revalidate delay after content changes', $settings, 0, 1440, 'When content is saved repeatedly, Atlas Cache waits this many minutes after the last save before processing the queued revalidation.');
-        $this->checkbox('debug_headers', 'Debug HTTP headers', $settings, false, 'The basic X-Atlas-Cache status header is always sent. Enable this to add detailed reason, key and age headers.');
+        echo '<details class="aa-section"><summary><span class="dashicons dashicons-admin-tools" aria-hidden="true"></span>' . esc_html__('Diagnostics and logs', 'atlas-cache') . '</summary><div class="aa-body">';
+        $this->checkbox('debug_headers', __('Debug HTTP headers', 'atlas-cache'), $settings, false, __('The basic X-Atlas-Cache status header is always sent. Enable this to add detailed reason, key and age headers.', 'atlas-cache'));
         $this->renderCacheStatusLegend();
-        $this->checkbox('frontend_debug_enabled', 'Frontend debug comment', $settings, false, 'Adds a diagnostic HTML comment to public pages. Use temporarily only.');
-        $this->number('frontend_debug_expires_after_days', 'Auto-disable frontend debug after days', $settings, 1, 365, 'Public HTML debug output turns itself off after this time. Default is 14 days.');
-        $this->checkbox('debug_log', 'File debug log', $settings, false, 'Writes STORE, BYPASS, PURGE and REVALIDATE events into log files in the cache directory.');
-        $this->number('debug_log_retention_days', 'Delete logs older than days', $settings, 1, 365, 'Older log files are deleted during scheduled cleanup.');
-        echo '<div class="atlas-cache-info">Logged-in users are always bypassed in this version. Atlas Cache currently stores and serves public HTML only.</div>';
-        submit_button('Save settings');
+        $this->checkbox('frontend_debug_enabled', __('Frontend debug comment', 'atlas-cache'), $settings, false, __('Adds a diagnostic HTML comment to public pages. Use temporarily only.', 'atlas-cache'));
+        $this->number('frontend_debug_expires_after_days', __('Auto-disable frontend debug after days', 'atlas-cache'), $settings, 1, 365, __('Public HTML debug output turns itself off after this time. Default is 14 days.', 'atlas-cache'));
+        $this->checkbox('debug_log', __('File debug log', 'atlas-cache'), $settings, false, __('Writes STORE, BYPASS, PURGE and REVALIDATE events into log files in the cache directory.', 'atlas-cache'));
+        $this->number('debug_log_retention_days', __('Delete logs older than days', 'atlas-cache'), $settings, 1, 365, __('Older log files are deleted during scheduled cleanup.', 'atlas-cache'));
+        echo '</div></details>';
+        submit_button();
         echo '</form>';
         $this->footer();
     }
@@ -286,22 +298,30 @@ final class AdminMenu
         echo '<form method="post" class="atlas-cache-panel atlas-cache-form">';
         wp_nonce_field('atlas_cache_save_browser_cache');
         echo '<input type="hidden" name="atlas_cache_save_browser_cache" value="1">';
-        echo '<h2>Static file browser cache</h2>';
-        echo '<p>Set how long browsers may reuse each file type. Zero adds no Atlas Cache rule for that type; existing server settings can still apply. HTML page caching is controlled by TTL on the General tab.</p>';
-        echo '<p>These rules apply through the Atlas Cache block in an existing .htaccess file on Apache or LiteSpeed. Install the block under Tools. nginx does not use .htaccess.</p>';
-        echo '<p>On Apache, Atlas Cache also adds a gzip fallback if the homepage does not already report compression. If the check fails, gzip rules are not added.</p>';
+        echo '<h2>' . esc_html__('Static file browser cache', 'atlas-cache') . '</h2>';
+        echo '<p>' . esc_html__('Set how long browsers may reuse each file type. Zero adds no Atlas Cache rule for that type; existing server settings can still apply. HTML page caching is controlled by TTL on the General tab.', 'atlas-cache') . '</p>';
+        echo '<p>' . esc_html__('These rules apply through the Atlas Cache block in an existing .htaccess file on Apache or LiteSpeed. Install the block under Tools. nginx does not use .htaccess.', 'atlas-cache') . '</p>';
+        echo '<p>' . esc_html__('On Apache, Atlas Cache also adds a gzip fallback if the homepage does not already report compression. If the check fails, gzip rules are not added.', 'atlas-cache') . '</p>';
         echo '<div class="atlas-cache-resource-grid">';
         $days = BrowserCacheGroups::normalize($settings['browser_cache_days'] ?? []);
+        $labels = [
+            'stylesheets' => [__('Stylesheets', 'atlas-cache'), __('CSS files.', 'atlas-cache')],
+            'javascript' => [__('JavaScript', 'atlas-cache'), __('Scripts and WebAssembly.', 'atlas-cache')],
+            'images' => [__('Images', 'atlas-cache'), __('Photos, graphics and icons.', 'atlas-cache')],
+            'fonts' => [__('Fonts', 'atlas-cache'), __('Web fonts.', 'atlas-cache')],
+            'media' => [__('Audio and video', 'atlas-cache'), __('Playable media files.', 'atlas-cache')],
+            'documents' => [__('Documents', 'atlas-cache'), __('Downloads such as PDF and office files.', 'atlas-cache')],
+        ];
         foreach (BrowserCacheGroups::all() as $key => $group) {
             echo '<div class="atlas-cache-resource-card">';
-            echo '<label class="atlas-cache-label" for="atlas-cache-' . esc_attr($key) . '">' . esc_html($group['label']) . '</label>';
-            echo '<p class="description">' . esc_html($group['description']) . '</p>';
+            echo '<label class="atlas-cache-label" for="atlas-cache-' . esc_attr($key) . '">' . esc_html($labels[$key][0]) . '</label>';
+            echo '<p class="description">' . esc_html($labels[$key][1]) . '</p>';
             echo '<p><code>' . esc_html(str_replace('|', ', ', $group['extensions'])) . '</code></p>';
-            echo '<input id="atlas-cache-' . esc_attr($key) . '" type="number" class="small-text" name="browser_cache_days[' . esc_attr($key) . ']" value="' . esc_attr((string) $days[$key]) . '" min="0" max="365" step="1"> days';
+            echo '<input id="atlas-cache-' . esc_attr($key) . '" type="number" class="small-text" name="browser_cache_days[' . esc_attr($key) . ']" value="' . esc_attr((string) $days[$key]) . '" min="0" max="365" step="1"> ' . esc_html__('days', 'atlas-cache');
             echo '</div>';
         }
         echo '</div>';
-        submit_button('Save browser cache settings');
+        submit_button();
         echo '</form>';
     }
 
@@ -329,28 +349,28 @@ final class AdminMenu
     public function rules(): void
     {
         $settings = $this->settings->all();
-        $this->header('Cache rules');
+        $this->header(__('Cache rules', 'atlas-cache'));
         $this->notice();
         echo '<form method="post" class="atlas-cache-panel atlas-cache-form">';
         wp_nonce_field('atlas_cache_save_rules');
         echo '<input type="hidden" name="atlas_cache_save_rules" value="1">';
-        $this->textarea('excluded_url_patterns', 'Excluded URL patterns', $settings, 'One URL fragment per line. Matching requests bypass cache.');
-        $this->textarea('sensitive_cookies', 'Sensitive cookies', $settings, 'Cookie prefixes that force BYPASS, such as login, cart and session cookies.');
-        $this->textarea('query_string_whitelist', 'Allowed query parameters', $settings, 'By default, query strings bypass cache. Add only parameters that are explicitly safe to cache.');
-        submit_button('Save rules');
+        $this->textarea('excluded_url_patterns', __('Excluded URL patterns', 'atlas-cache'), $settings, __('One rule per line. Use * for any part of a path, including slashes, e.g. */archive/*. Rules without * match as before. Sitemap and WooCommerce rules are added once at installation. Update them here if the URLs change.', 'atlas-cache'));
+        $this->textarea('sensitive_cookies', __('Sensitive cookies', 'atlas-cache'), $settings, __('Cookie prefixes that force BYPASS, such as login, cart and session cookies.', 'atlas-cache'));
+        $this->textarea('query_string_whitelist', __('Allowed query parameters', 'atlas-cache'), $settings, __('By default, query strings bypass cache. Add only parameters that are explicitly safe to cache.', 'atlas-cache'));
+        submit_button(__('Save rules', 'atlas-cache'));
         echo '</form>';
         $this->footer();
     }
 
     public function queue(): void
     {
-        $this->header('Queue');
+        $this->header(__('Queue', 'atlas-cache'));
         $this->notice();
         $counts = $this->queue->countsByStatus();
         echo '<div class="atlas-cache-grid">';
-        $this->card('Pending items', (string) ($counts['pending'] ?? 0));
-        $this->card('Done items', (string) ($counts['done'] ?? 0));
-        $this->card('Failed items', (string) ($counts['failed'] ?? 0));
+        $this->card(__('Pending items', 'atlas-cache'), (string) ($counts['pending'] ?? 0));
+        $this->card(__('Done items', 'atlas-cache'), (string) ($counts['done'] ?? 0));
+        $this->card(__('Failed items', 'atlas-cache'), (string) ($counts['failed'] ?? 0));
         echo '</div>';
         echo '<div class="atlas-cache-panel">';
         $this->renderQueueSummary();
@@ -361,9 +381,9 @@ final class AdminMenu
 
     public function log(): void
     {
-        $this->header('Log');
+        $this->header(__('Log', 'atlas-cache'));
         echo '<div class="atlas-cache-panel">';
-        echo '<p>Logs are stored in <code>wp-content/cache/atlas-cache/logs/</code> and are deleted automatically according to the retention setting.</p>';
+        echo '<p>' . esc_html__('Logs are stored in wp-content/cache/atlas-cache/logs/ and are deleted automatically according to the retention setting.', 'atlas-cache') . '</p>';
         $this->renderLogViewer();
         echo '</div>';
         $this->footer();
@@ -371,14 +391,14 @@ final class AdminMenu
 
     public function tools(): void
     {
-        $this->header('Tools');
+        $this->header(__('Tools', 'atlas-cache'));
         $this->notice();
         $this->renderStatusCards();
         echo '<form method="post" class="atlas-cache-tools">';
         wp_nonce_field('atlas_cache_tools');
-        $this->toolButton('queue-revalidate-all', 'Revalidate site', 'Queues URLs found in the sitemap for background revalidation. Existing cache remains available until the worker stores the new version.', 'primary');
-        $this->toolButton('purge-all', 'Purge site', 'Immediately deletes all site cache files, then queues sitemap URLs for rebuilding. When cache is disabled, files are only deleted.', 'primary', 'Purge all site cache now and queue a rebuild if cache is enabled?');
-        $this->toolButton('run-worker', 'Run worker now', 'Processes pending queue items immediately, using the configured URLs-per-run limit. Revalidate jobs use an internal request.', 'secondary');
+        $this->toolButton('queue-revalidate-all', __('Revalidate site', 'atlas-cache'), __('Queues URLs found in the sitemap for background revalidation. Existing cache remains available until the worker stores the new version.', 'atlas-cache'), 'primary');
+        $this->toolButton('purge-all', __('Purge site', 'atlas-cache'), __('Immediately deletes all site cache files, then queues sitemap URLs for rebuilding. When cache is disabled, files are only deleted.', 'atlas-cache'), 'primary', __('Purge all site cache now and queue a rebuild if cache is enabled?', 'atlas-cache'));
+        $this->toolButton('run-worker', __('Run worker now', 'atlas-cache'), __('Processes pending queue items immediately, using the configured URLs-per-run limit. Revalidate jobs use an internal request.', 'atlas-cache'), 'secondary');
         $this->htaccessToolButtons();
         $this->advancedCacheToolButtons();
         echo '</form>';
@@ -392,69 +412,72 @@ final class AdminMenu
         echo '<div class="atlas-cache-grid">';
         $cacheEnabled = !empty($settings['enabled']);
         $wpCacheEnabled = $this->wpConfigEditor->isCacheEnabled();
-        $this->card('Cache', $cacheEnabled ? 'Enabled' : 'Disabled', $cacheEnabled ? 'disable-cache' : 'enable-cache', $cacheEnabled ? 'Disable cache' : 'Enable cache');
+        $this->card('Cache', $cacheEnabled ? __('Enabled', 'atlas-cache') : __('Disabled', 'atlas-cache'), $cacheEnabled ? 'disable-cache' : 'enable-cache', $cacheEnabled ? __('Disable cache', 'atlas-cache') : __('Enable cache', 'atlas-cache'));
         $dropInCurrent = $this->dropInInstaller->isCurrent();
         $dropInAction = $dropInCurrent ? 'disable-dropin' : ($cacheEnabled ? 'install-dropin' : 'enable-cache');
-        $dropInLabel = $dropInCurrent ? 'Disable advanced-cache.php' : ($cacheEnabled ? 'Install advanced-cache.php' : 'Enable cache');
+        $dropInLabel = $dropInCurrent ? __('Disable advanced-cache.php', 'atlas-cache') : ($cacheEnabled ? __('Install advanced-cache.php', 'atlas-cache') : __('Enable cache', 'atlas-cache'));
         $this->card('advanced-cache.php', $this->dropInStatus(), $dropInAction, $dropInLabel);
         $wpCacheAction = $wpCacheEnabled ? 'disable-wp-cache' : ($cacheEnabled ? 'enable-wp-cache' : 'enable-cache');
-        $wpCacheLabel = $wpCacheEnabled ? 'Disable WP_CACHE' : ($cacheEnabled ? 'Enable WP_CACHE' : 'Enable cache');
-        $this->card('WP_CACHE', $wpCacheEnabled ? 'Enabled' : 'Disabled', $wpCacheAction, $wpCacheLabel);
-        $this->card('Cache size', esc_html(size_format((int) $stats['size'])));
-        $this->card('Cache files', (string) (int) $stats['files']);
-        $this->card('Queue', (string) $this->queue->countPending());
+        $wpCacheLabel = $wpCacheEnabled ? __('Disable WP_CACHE', 'atlas-cache') : ($cacheEnabled ? __('Enable WP_CACHE', 'atlas-cache') : __('Enable cache', 'atlas-cache'));
+        $this->card('WP_CACHE', $wpCacheEnabled ? __('Enabled', 'atlas-cache') : __('Disabled', 'atlas-cache'), $wpCacheAction, $wpCacheLabel);
+        $this->card(__('Cache size', 'atlas-cache'), esc_html(size_format((int) $stats['size'])));
+        $this->card(__('Cache files', 'atlas-cache'), (string) (int) $stats['files']);
+        $this->card(__('Queue', 'atlas-cache'), (string) $this->queue->countPending());
         echo '</div>';
     }
 
     public function diagnostics(): void
     {
-        $this->header('Diagnostics');
+        $this->header(__('Diagnostics', 'atlas-cache'));
         $diagnostics = get_option('atlas_cache_diagnostics', []);
         $pageCachePlugins = $this->detectKnownPageCachePlugins();
         $formPlugins = $this->detectKnownFormPlugins();
-        $externalCacheHeaders = $this->detectExternalCacheHeaders();
-        $compression = $this->detectCompression();
+        $localServer = PHP_SAPI === 'cli-server';
+        $externalCacheHeaders = $localServer ? null : $this->detectExternalCacheHeaders();
+        $compression = $localServer ? __('Local PHP server cannot check itself.', 'atlas-cache') : $this->detectCompression();
         echo '<table class="widefat striped"><tbody>';
-        $this->row('WP_CACHE', (defined('WP_CACHE') && WP_CACHE) ? 'Enabled' : 'Disabled - WordPress will not load advanced-cache.php until WP_CACHE is true.');
+        $this->row('WP_CACHE', (defined('WP_CACHE') && WP_CACHE) ? __('Enabled', 'atlas-cache') : __('Disabled - WordPress will not load advanced-cache.php until WP_CACHE is true.', 'atlas-cache'));
         $this->row('wp-config.php', $this->wpConfigStatus());
         $this->row('advanced-cache.php', $this->dropInStatus());
-        $this->row('advanced-cache.php owner', $this->dropInInstaller->isOwnedByAtlas() ? 'Atlas Cache' : 'Another plugin or unknown');
-        $this->row('.htaccess browser cache', $this->htaccessRules->status());
-        $this->row('Atlas Cache gzip fallback', $this->htaccessRules->hasGzipFallback() ? 'Installed in the Atlas Cache .htaccess block.' : 'Not installed.');
-        $this->row('HTML compression', $compression);
-        $this->row('Cache directory', is_writable(WP_CONTENT_DIR . '/cache/atlas-cache') ? 'Writable' : 'Not writable');
-        $this->row('Update endpoint', $this->updateEndpointStatus());
+        $this->row(__('advanced-cache.php owner', 'atlas-cache'), $this->dropInInstaller->isOwnedByAtlas() ? 'Atlas Cache' : __('Another plugin or unknown', 'atlas-cache'));
+        $this->row(__('.htaccess browser cache', 'atlas-cache'), $this->htaccessRules->status());
+        $this->row(__('Atlas Cache gzip fallback', 'atlas-cache'), $this->htaccessRules->hasGzipFallback() ? __('Installed in the Atlas Cache .htaccess block.', 'atlas-cache') : __('Not installed.', 'atlas-cache'));
+        $this->row(__('HTML compression', 'atlas-cache'), $compression);
+        $this->row(__('Cache directory', 'atlas-cache'), is_writable(WP_CONTENT_DIR . '/cache/atlas-cache') ? __('Writable', 'atlas-cache') : __('Not writable', 'atlas-cache'));
+        $this->row(__('Update endpoint', 'atlas-cache'), $this->updateEndpointStatus());
         if (is_array($diagnostics) && !empty($diagnostics['last_error'])) {
-            $this->row('Last error', (string) $diagnostics['last_error']);
+            $this->row(__('Last error', 'atlas-cache'), (string) $diagnostics['last_error']);
         }
         echo '</tbody></table>';
 
         $this->renderCacheStatusLegend();
 
-        echo '<h2>Compatibility checks</h2>';
+        echo '<h2>' . esc_html__('Compatibility checks', 'atlas-cache') . '</h2>';
         echo '<table class="widefat striped"><tbody>';
         if ($pageCachePlugins !== []) {
-            $this->row('Page cache conflict', 'Warning: another page-cache plugin is active: ' . implode(', ', $pageCachePlugins) . '. Only one plugin should own advanced-cache.php. Atlas Cache does not overwrite another plugin’s file.');
+            $this->row(__('Page cache conflict', 'atlas-cache'), __('Warning: another page-cache plugin is active: ', 'atlas-cache') . implode(', ', $pageCachePlugins) . __('. Only one plugin should own advanced-cache.php. Atlas Cache does not overwrite another plugin’s file.', 'atlas-cache'));
         } else {
-            $this->row('Page cache conflict', 'OK - no known active page-cache plugin detected.');
+            $this->row(__('Page cache conflict', 'atlas-cache'), __('OK - no known active page-cache plugin detected.', 'atlas-cache'));
         }
 
-        if ($externalCacheHeaders !== []) {
-            $this->row('Server or proxy cache', 'Warning: cache-like response headers were detected on the homepage: ' . implode(', ', $externalCacheHeaders) . '. Atlas Cache only manages its own HTML files and will not purge this outer layer.');
+        if ($externalCacheHeaders === null) {
+            $this->row(__('Server or proxy cache', 'atlas-cache'), __('Local PHP server cannot check itself.', 'atlas-cache'));
+        } elseif ($externalCacheHeaders !== []) {
+            $this->row(__('Server or proxy cache', 'atlas-cache'), __('Warning: cache-like response headers were detected on the homepage: ', 'atlas-cache') . implode(', ', $externalCacheHeaders) . __('. Atlas Cache only manages its own HTML files and will not purge this outer layer.', 'atlas-cache'));
         } else {
-            $this->row('Server or proxy cache', 'OK - no known external cache headers detected on the homepage.');
+            $this->row(__('Server or proxy cache', 'atlas-cache'), __('OK - no known external cache headers detected on the homepage.', 'atlas-cache'));
         }
 
         if ($formPlugins !== []) {
-            $this->row('Forms', 'Warning: active form plugin detected: ' . implode(', ', $formPlugins) . '. Exclude pages with forms unless the specific form is known to be cache-safe.');
+            $this->row(__('Forms', 'atlas-cache'), __('Warning: active form plugin detected: ', 'atlas-cache') . implode(', ', $formPlugins) . __('. Exclude pages with forms unless the specific form is known to be cache-safe.', 'atlas-cache'));
         } else {
-            $this->row('Forms', 'OK - no known active form plugin detected.');
+            $this->row(__('Forms', 'atlas-cache'), __('OK - no known active form plugin detected.', 'atlas-cache'));
         }
 
         if ($this->isPluginActiveByBasename('woocommerce/woocommerce.php') || class_exists('WooCommerce')) {
-            $this->row('WooCommerce', 'Warning: WooCommerce is active. Atlas Cache bypasses common cart, checkout, account and session cookies, but stores should use one WooCommerce-safe page cache setup only.');
+            $this->row('WooCommerce', __('Warning: WooCommerce is active. Atlas Cache bypasses common cart, checkout, account and session cookies, but stores should use one WooCommerce-safe page cache setup only.', 'atlas-cache'));
         } else {
-            $this->row('WooCommerce', 'OK - WooCommerce is not active.');
+            $this->row('WooCommerce', __('OK - WooCommerce is not active.', 'atlas-cache'));
         }
         echo '</tbody></table>';
         $this->footer();
@@ -533,11 +556,11 @@ final class AdminMenu
                 $diagnostics = get_option('atlas_cache_diagnostics', []);
                 $error = is_array($diagnostics) ? (string) ($diagnostics['last_error'] ?? '') : '';
                 if ($isEnabled !== ($tool === 'enable-cache') && $error === '') {
-                    $error = 'Cache state could not be changed. Check diagnostics.';
+                    $error = __('Cache state could not be changed. Check diagnostics.', 'atlas-cache');
                 }
                 update_option('atlas_cache_diagnostics', [
                     'last_error' => $isEnabled === ($tool === 'enable-cache') ? '' : $error,
-                    'last_tool_message' => $isEnabled === ($tool === 'enable-cache') ? ($isEnabled ? 'Cache was enabled.' : 'Cache was disabled.') : 'Cache state could not be changed. Check diagnostics.',
+                    'last_tool_message' => $isEnabled === ($tool === 'enable-cache') ? ($isEnabled ? __('Cache was enabled.', 'atlas-cache') : __('Cache was disabled.', 'atlas-cache')) : __('Cache state could not be changed. Check diagnostics.', 'atlas-cache'),
                 ], false);
                 return;
             }
@@ -547,7 +570,7 @@ final class AdminMenu
                 $settings['enabled'] = false;
                 $this->settings->save($settings);
                 $this->wpConfigEditor->disableCacheExplicitly();
-                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => 'Cache and WP_CACHE were disabled.'], false);
+                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => __('Cache and WP_CACHE were disabled.', 'atlas-cache')], false);
                 return;
             }
 
@@ -556,7 +579,7 @@ final class AdminMenu
                 $settings['enabled'] = false;
                 $this->settings->save($settings);
                 $this->dropInInstaller->uninstall();
-                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => 'Cache was disabled and Atlas Cache advanced-cache.php was removed.'], false);
+                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => __('Cache was disabled and Atlas Cache advanced-cache.php was removed.', 'atlas-cache')], false);
                 return;
             }
 
@@ -572,12 +595,12 @@ final class AdminMenu
 
             if ($tool === 'run-worker') {
                 if (!$this->dropInInstaller->isCurrent()) {
-                    update_option('atlas_cache_diagnostics', ['last_error' => 'Atlas Cache advanced-cache.php is missing or outdated.', 'last_tool_message' => 'Worker was not started because Atlas Cache advanced-cache.php is missing or outdated.'], false);
+                    update_option('atlas_cache_diagnostics', ['last_error' => __('Atlas Cache advanced-cache.php is missing or outdated.', 'atlas-cache'), 'last_tool_message' => __('Worker was not started because Atlas Cache advanced-cache.php is missing or outdated.', 'atlas-cache')], false);
                     return;
                 }
 
                 $result = $this->worker->run();
-                $message = 'Worker run completed: processed=' . $result['processed'] . ', done=' . $result['done'] . ', failed=' . $result['failed'] . '.';
+                $message = sprintf(__('Worker run completed: processed=%1$d, done=%2$d, failed=%3$d.', 'atlas-cache'), $result['processed'], $result['done'], $result['failed']);
                 $this->logger->log('revalidate', $message);
                 update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_worker_run' => time(), 'last_worker_result' => $result, 'last_tool_message' => $message], false);
                 return;
@@ -585,47 +608,47 @@ final class AdminMenu
 
             if ($tool === 'enable-wp-cache') {
                 if (!$this->settings->isEnabled()) {
-                    update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => 'Cache is disabled. Enable the Atlas Cache master switch first.'], false);
+                    update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => __('Cache is disabled. Enable the Atlas Cache master switch first.', 'atlas-cache')], false);
                     return;
                 }
 
                 $this->wpConfigEditor->enableCache();
-                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => 'WP_CACHE was enabled in wp-config.php. Reload WordPress admin for the status card to update.'], false);
+                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => __('WP_CACHE was enabled in wp-config.php. Reload WordPress admin for the status card to update.', 'atlas-cache')], false);
                 return;
             }
 
             if ($tool === 'install-htaccess-browser-cache') {
                 $this->htaccessRules->install($this->settings->all()['browser_cache_days'], $this->shouldUseGzipFallback());
                 delete_transient('atlas_cache_compression_status');
-                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => '.htaccess browser cache rules were installed.'], false);
+                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => __('.htaccess browser cache rules were installed.', 'atlas-cache')], false);
                 return;
             }
 
             if ($tool === 'remove-htaccess-browser-cache') {
                 $this->htaccessRules->uninstall();
                 delete_transient('atlas_cache_compression_status');
-                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => '.htaccess browser cache rules were removed.'], false);
+                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => __('.htaccess browser cache rules were removed.', 'atlas-cache')], false);
                 return;
             }
 
             if ($tool === 'rewrite-config') {
                 $this->runtimeConfigWriter->write();
-                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => 'Fast-cache settings file was rewritten.'], false);
+                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => __('Fast-cache settings file was rewritten.', 'atlas-cache')], false);
                 return;
             }
 
             if ($tool === 'install-dropin') {
                 if (!$this->settings->isEnabled()) {
-                    update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => 'Cache is disabled. advanced-cache.php was not installed.'], false);
+                    update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => __('Cache is disabled. advanced-cache.php was not installed.', 'atlas-cache')], false);
                     return;
                 }
 
                 $this->runtimeConfigWriter->write();
                 $this->dropInInstaller->install();
-                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => 'advanced-cache.php was reinstalled and its settings file was rewritten.'], false);
+                update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => __('advanced-cache.php was reinstalled and its settings file was rewritten.', 'atlas-cache')], false);
             }
         } catch (RuntimeException $exception) {
-            update_option('atlas_cache_diagnostics', ['last_error' => $exception->getMessage(), 'last_tool_message' => 'Tool failed: ' . $exception->getMessage()], false);
+            update_option('atlas_cache_diagnostics', ['last_error' => $exception->getMessage(), 'last_tool_message' => __('Tool failed: ', 'atlas-cache') . $exception->getMessage()], false);
         }
     }
 
@@ -641,13 +664,13 @@ final class AdminMenu
     {
         $parts = wp_parse_url($url);
         if (!is_array($parts) || empty($parts['host'])) {
-            throw new RuntimeException('Invalid page URL.');
+            throw new RuntimeException(__('Invalid page URL.', 'atlas-cache'));
         }
         $key = $this->cacheKeyGenerator->generate((string) $parts['host'], (string) ($parts['path'] ?? '/'), 'default', 'public');
         $this->storage->purge($key);
         $status = $this->queue->enqueueUrlDetailed($url, 1, 'revalidate');
         if (!in_array($status, ['created', 'requeued', 'updated'], true)) {
-            throw new RuntimeException('Page cache was deleted, but its rebuild could not be queued.');
+            throw new RuntimeException(__('Page cache was deleted, but its rebuild could not be queued.', 'atlas-cache'));
         }
         $this->logger->log('purge', 'Page cache deleted immediately; rebuild queued: ' . $url);
     }
@@ -656,20 +679,20 @@ final class AdminMenu
     {
         $this->storage->purgeAll();
         $this->logger->log('purge', 'Site cache deleted immediately');
-        $this->queueSitemapRevalidation('Site purge rebuild', 'Site cache was deleted immediately. ');
+        $this->queueSitemapRevalidation('Site purge rebuild', __('Site cache was deleted immediately. ', 'atlas-cache'));
     }
 
     private function queueSitemapRevalidation(string $source, string $prefix = ''): void
     {
         if (!$this->settings->isEnabled()) {
-            $message = $prefix . 'Cache is disabled. No revalidation was queued.';
+            $message = $prefix . __('Cache is disabled. No revalidation was queued.', 'atlas-cache');
             update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_tool_message' => $message], false);
             return;
         }
 
         $urls = $this->collectRefreshUrls();
         $result = $this->enqueueRevalidationUrlsWithPriorities($urls);
-        $message = $prefix . 'Sitemap revalidate queued: ' . $this->formatQueueResult($result);
+        $message = $prefix . __('Sitemap revalidate queued: ', 'atlas-cache') . $this->formatQueueResult($result);
         $this->logger->log('revalidate', $source . ': ' . $message);
         update_option('atlas_cache_diagnostics', ['last_error' => '', 'last_revalidate_queued' => time(), 'last_revalidate_queued_result' => $result, 'last_tool_message' => $message], false);
     }
@@ -795,12 +818,12 @@ final class AdminMenu
         $excludedPostTypes = is_array($settings['excluded_post_types'] ?? null) ? $settings['excluded_post_types'] : [];
         $taxonomyPriorities = is_array($settings['taxonomy_priorities'] ?? null) ? $settings['taxonomy_priorities'] : [];
 
-        echo '<h2>Content caching and warm-up priority</h2>';
-        echo '<p class="description">Excluded content types are not cached or queued for warm-up. Changing exclusions clears existing HTML cache. Lower priority numbers run earlier in the queue.</p>';
+        echo '<details class="aa-section"><summary><span class="dashicons dashicons-list-view" aria-hidden="true"></span>' . esc_html__('Content and warm-up priority', 'atlas-cache') . '</summary><div class="aa-body aa-scroll">';
+        echo '<p class="description">' . esc_html__('Excluded content types are not cached or queued for warm-up. Changing exclusions clears existing HTML cache. Lower priority numbers run earlier in the queue.', 'atlas-cache') . '</p>';
 
         if ($postTypes !== []) {
-            echo '<h3>Content types</h3>';
-            echo '<table class="widefat striped atlas-cache-priority-table"><thead><tr><th>Content type</th><th>Slug</th><th>Priority</th><th>Exclude</th></tr></thead><tbody>';
+            echo '<h3>' . esc_html__('Content types', 'atlas-cache') . '</h3>';
+            echo '<table class="widefat striped atlas-cache-priority-table"><thead><tr><th>' . esc_html__('Content type', 'atlas-cache') . '</th><th>' . esc_html__('Slug', 'atlas-cache') . '</th><th>' . esc_html__('Priority', 'atlas-cache') . '</th><th>' . esc_html__('Exclude', 'atlas-cache') . '</th></tr></thead><tbody>';
             foreach ($postTypes as $postType) {
                 $name = (string) $postType->name;
                 $label = (string) ($postType->labels->name ?? $name);
@@ -808,16 +831,16 @@ final class AdminMenu
                 echo '<tr>';
                 echo '<td>' . esc_html($label) . '</td>';
                 echo '<td><code>' . esc_html($name) . '</code></td>';
-                echo '<td><input type="number" class="small-text" name="post_type_priorities[' . esc_attr($name) . ']" value="' . esc_attr((string) $priority) . '" min="1" max="100"></td>';
-                echo '<td><label><input type="checkbox" name="excluded_post_types[' . esc_attr($name) . ']" value="1"' . checked(in_array($name, $excludedPostTypes, true), true, false) . '> Exclude from cache processing</label></td>';
+                echo '<td><input type="number" class="small-text" aria-label="' . esc_attr(__('Priority', 'atlas-cache') . ' ' . $label) . '" name="post_type_priorities[' . esc_attr($name) . ']" value="' . esc_attr((string) $priority) . '" min="1" max="100"></td>';
+                echo '<td><label><input type="checkbox" name="excluded_post_types[' . esc_attr($name) . ']" value="1"' . checked(in_array($name, $excludedPostTypes, true), true, false) . '> ' . esc_html__('Exclude from cache processing', 'atlas-cache') . '</label></td>';
                 echo '</tr>';
             }
             echo '</tbody></table>';
         }
 
         if ($taxonomies !== []) {
-            echo '<h3>Taxonomy archives</h3>';
-            echo '<table class="widefat striped atlas-cache-priority-table"><thead><tr><th>Taxonomy archive</th><th>Slug</th><th>Priority</th></tr></thead><tbody>';
+            echo '<h3>' . esc_html__('Taxonomy archives', 'atlas-cache') . '</h3>';
+            echo '<table class="widefat striped atlas-cache-priority-table"><thead><tr><th>' . esc_html__('Taxonomy archive', 'atlas-cache') . '</th><th>' . esc_html__('Slug', 'atlas-cache') . '</th><th>' . esc_html__('Priority', 'atlas-cache') . '</th></tr></thead><tbody>';
             foreach ($taxonomies as $taxonomy) {
                 $name = (string) $taxonomy->name;
                 $label = (string) ($taxonomy->labels->name ?? $name);
@@ -825,11 +848,12 @@ final class AdminMenu
                 echo '<tr>';
                 echo '<td>' . esc_html($label) . '</td>';
                 echo '<td><code>' . esc_html($name) . '</code></td>';
-                echo '<td><input type="number" class="small-text" name="taxonomy_priorities[' . esc_attr($name) . ']" value="' . esc_attr((string) $priority) . '" min="1" max="100"></td>';
+                echo '<td><input type="number" class="small-text" aria-label="' . esc_attr(__('Priority', 'atlas-cache') . ' ' . $label) . '" name="taxonomy_priorities[' . esc_attr($name) . ']" value="' . esc_attr((string) $priority) . '" min="1" max="100"></td>';
                 echo '</tr>';
             }
             echo '</tbody></table>';
         }
+        echo '</div></details>';
     }
 
     /**
@@ -876,36 +900,36 @@ final class AdminMenu
     {
         $url = trim((string) apply_filters('atlas_cache_update_info_url', (string) ATLAS_CACHE_UPDATE_INFO_URL));
         if ($url === '') {
-            return 'Not configured - define ATLAS_CACHE_UPDATE_INFO_URL or use the atlas_cache_update_info_url filter.';
+            return __('Not configured - define ATLAS_CACHE_UPDATE_INFO_URL or use the atlas_cache_update_info_url filter.', 'atlas-cache');
         }
 
         $parts = wp_parse_url($url);
         if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https' || empty($parts['host'])) {
-            return 'Configured, but ignored - the update manifest URL must use HTTPS.';
+            return __('Configured, but ignored - the update manifest URL must use HTTPS.', 'atlas-cache');
         }
 
-        return 'Configured: ' . $url;
+        return __('Configured: ', 'atlas-cache') . $url;
     }
 
     private function dropInStatus(): string
     {
         if (!$this->settings->isEnabled() && !$this->dropInInstaller->exists()) {
-            return 'Not installed because cache is disabled';
+            return __('Not installed because cache is disabled', 'atlas-cache');
         }
 
         if ($this->dropInInstaller->isCurrent()) {
             return $this->settings->isEnabled() && $this->wpConfigEditor->isCacheEnabled()
-                ? 'Installed and active'
-                : 'Installed but inactive';
+                ? __('Installed and active', 'atlas-cache')
+                : __('Installed but inactive', 'atlas-cache');
         }
 
         if ($this->dropInInstaller->isOwnedByAtlas()) {
-            return 'Outdated - repair required';
+            return __('Outdated - repair required', 'atlas-cache');
         }
 
         return $this->dropInInstaller->exists()
-            ? 'Owned by another plugin'
-            : 'Missing';
+            ? __('Owned by another plugin', 'atlas-cache')
+            : __('Missing', 'atlas-cache');
     }
 
     /**
@@ -970,7 +994,7 @@ final class AdminMenu
         ]);
 
         if (is_wp_error($response)) {
-            return ['homepage check failed: ' . $response->get_error_message()];
+            return [__('homepage check failed: ', 'atlas-cache') . $response->get_error_message()];
         }
 
         $headers = wp_remote_retrieve_headers($response);
@@ -1026,13 +1050,13 @@ final class AdminMenu
             ],
         ]);
         if (is_wp_error($response)) {
-            $status = 'Could not check homepage response: ' . $response->get_error_message();
+            $status = __('Could not check homepage response: ', 'atlas-cache') . $response->get_error_message();
         } else {
             $encoding = wp_remote_retrieve_header($response, 'content-encoding');
             $encoding = is_array($encoding) ? implode(', ', $encoding) : (string) $encoding;
             $status = $encoding !== ''
-                ? 'Homepage response uses ' . $encoding . ' compression.'
-                : 'No Content-Encoding reported on the homepage response. Configure compression at the web server or proxy if needed.';
+                ? __('Homepage response uses ', 'atlas-cache') . $encoding . __(' compression.', 'atlas-cache')
+                : __('No Content-Encoding reported on the homepage response. Configure compression at the web server or proxy if needed.', 'atlas-cache');
         }
         set_transient('atlas_cache_compression_status', $status, 5 * MINUTE_IN_SECONDS);
 
@@ -1054,7 +1078,10 @@ final class AdminMenu
 
     private function header(string $title): void
     {
-        echo '<div class="wrap atlas-cache"><div class="atlas-cache-header"><h1>' . esc_html($title) . '</h1></div>';
+        echo '<div class="wrap atlas-cache atlas-admin"><header class="aa-head"><div>';
+        echo '<h1>Atlas Cache <small>v' . esc_html(ATLAS_CACHE_VERSION) . '</small></h1>';
+        echo '<p>' . esc_html($title) . '</p>';
+        echo '</div></header>';
     }
 
     private function footer(): void
@@ -1067,10 +1094,10 @@ final class AdminMenu
         if (isset($_GET['atlas-cache-browser-error'])) {
             $diagnostics = get_option('atlas_cache_diagnostics', []);
             $error = is_array($diagnostics) ? (string) ($diagnostics['last_error'] ?? '') : '';
-            echo '<div class="notice notice-error is-dismissible"><p>' . esc_html('Settings saved, but .htaccess rules could not be updated: ' . $error) . '</p></div>';
+            echo '<div class="notice notice-error is-dismissible"><p>' . esc_html(__('Settings saved, but .htaccess rules could not be updated: ', 'atlas-cache') . $error) . '</p></div>';
         }
         if (isset($_GET['atlas-cache-updated'])) {
-            $message = 'Saved.';
+            $message = __('Saved.', 'atlas-cache');
             $class = 'notice-success';
             if (isset($_GET['atlas-cache-tool'])) {
                 $diagnostics = get_option('atlas_cache_diagnostics', []);
@@ -1093,12 +1120,10 @@ final class AdminMenu
      */
     private function formatQueueResult(array $result): string
     {
-        return (int) $result['created'] . ' new, '
-            . (int) $result['requeued'] . ' requeued, '
-            . (int) $result['updated'] . ' already pending updated, '
-            . (int) $result['skipped'] . ' skipped, '
-            . (int) $result['failed'] . ' failed, '
-            . (int) $result['total'] . ' total.';
+        return sprintf(
+            __('%1$d new, %2$d requeued, %3$d updated, %4$d skipped, %5$d failed, %6$d total.', 'atlas-cache'),
+            $result['created'], $result['requeued'], $result['updated'], $result['skipped'], $result['failed'], $result['total']
+        );
     }
 
     private function card(string $label, string $value, string $action = '', string $actionLabel = ''): void
@@ -1116,10 +1141,10 @@ final class AdminMenu
     private function renderCacheStatusLegend(): void
     {
         echo '<div class="atlas-cache-info">';
-        echo '<strong>X-Atlas-Cache status:</strong> ';
-        echo '<code>HIT</code> means Atlas Cache served a stored HTML file. ';
-        echo '<code>MISS</code> means no stored HTML was served and WordPress generated the response. ';
-        echo '<code>BYPASS</code> means the request was intentionally skipped, for example because it is admin, logged-in, Ajax, POST, REST, excluded or has a sensitive cookie.';
+        echo '<strong>' . esc_html__('X-Atlas-Cache status:', 'atlas-cache') . '</strong> ';
+        echo '<code>HIT</code> ' . esc_html__('means Atlas Cache served a stored HTML file.', 'atlas-cache') . ' ';
+        echo '<code>MISS</code> ' . esc_html__('means no stored HTML was served and WordPress generated the response.', 'atlas-cache') . ' ';
+        echo '<code>BYPASS</code> ' . esc_html__('means the request was intentionally skipped, for example because it is admin, logged-in, Ajax, POST, REST, excluded or has a sensitive cookie.', 'atlas-cache');
         echo '</div>';
     }
 
@@ -1127,7 +1152,7 @@ final class AdminMenu
     {
         $files = $this->logger->files();
         if ($files === []) {
-            echo '<p>No logs are available yet.</p>';
+            echo '<p>' . esc_html__('No logs are available yet.', 'atlas-cache') . '</p>';
             return;
         }
 
@@ -1148,14 +1173,14 @@ final class AdminMenu
 
         echo '<form method="get" class="atlas-cache-log-select">';
         echo '<input type="hidden" name="page" value="atlas-cache-log">';
-        echo '<label for="atlas-cache-log-file">Log file</label>';
+        echo '<label for="atlas-cache-log-file">' . esc_html__('Log file', 'atlas-cache') . '</label>';
         echo '<select id="atlas-cache-log-file" name="atlas_cache_log_file">';
         foreach ($files as $file) {
             $name = basename($file);
             echo '<option value="' . esc_attr($name) . '" ' . selected($selected, $name, false) . '>' . esc_html($name) . '</option>';
         }
         echo '</select> ';
-        submit_button('Show', 'secondary', '', false);
+        submit_button(__('Show', 'atlas-cache'), 'secondary', '', false);
         echo '</form>';
 
         $lines = $this->logger->readLines($selectedPath, 300);
@@ -1179,9 +1204,9 @@ final class AdminMenu
     {
         $installed = $this->htaccessRules->isInstalled();
         echo '<div class="atlas-cache-tool">';
-        echo '<div><h2>.htaccess browser cache rules</h2><p>Manage the Atlas Cache block in an existing .htaccess file. Apache and LiteSpeed use browser cache rules; on Apache, gzip is added if compression is absent. nginx ignores .htaccess files.</p></div>';
+        echo '<div><h2>' . esc_html__('.htaccess browser cache rules', 'atlas-cache') . '</h2><p>' . esc_html__('Manage the Atlas Cache block in an existing .htaccess file. Apache and LiteSpeed use browser cache rules; on Apache, gzip is added if compression is absent. nginx ignores .htaccess files.', 'atlas-cache') . '</p></div>';
         echo '<div class="atlas-cache-tool-actions">';
-        echo '<button class="button button-secondary" name="atlas_cache_tool" value="' . ($installed ? 'remove-htaccess-browser-cache' : 'install-htaccess-browser-cache') . '">' . ($installed ? 'Remove' : 'Install') . '</button>';
+        echo '<button class="button button-secondary" name="atlas_cache_tool" value="' . ($installed ? 'remove-htaccess-browser-cache' : 'install-htaccess-browser-cache') . '">' . ($installed ? esc_html__('Remove', 'atlas-cache') : esc_html__('Install', 'atlas-cache')) . '</button>';
         echo '</div></div>';
     }
 
@@ -1190,13 +1215,13 @@ final class AdminMenu
         $installed = $this->dropInInstaller->isOwnedByAtlas();
         $cacheEnabled = $this->settings->isEnabled();
         $action = $installed ? 'disable-dropin' : ($cacheEnabled ? 'install-dropin' : 'enable-cache');
-        $label = $installed ? 'Uninstall' : ($cacheEnabled ? 'Install' : 'Install and enable cache');
+        $label = $installed ? __('Uninstall', 'atlas-cache') : ($cacheEnabled ? __('Install', 'atlas-cache') : __('Install and enable cache', 'atlas-cache'));
 
         echo '<div class="atlas-cache-tool">';
-        echo '<div><h2>advanced-cache.php</h2><p>WordPress loads this file before starting to serve cached HTML. Atlas Cache never replaces another plugin’s file. Its settings file is written automatically; use Repair if Diagnostics reports it missing or broken. Uninstall also disables cache.</p></div>';
+        echo '<div><h2>advanced-cache.php</h2><p>' . esc_html__('WordPress loads this file before starting to serve cached HTML. Atlas Cache never replaces another plugin’s file. Its settings file is written automatically; use Repair if Diagnostics reports it missing or broken. Uninstall also disables cache.', 'atlas-cache') . '</p></div>';
         echo '<div class="atlas-cache-tool-actions">';
         echo '<button class="button button-secondary" name="atlas_cache_tool" value="' . esc_attr($action) . '">' . esc_html($label) . '</button>';
-        echo '<button class="button button-secondary" name="atlas_cache_tool" value="rewrite-config">Repair</button>';
+        echo '<button class="button button-secondary" name="atlas_cache_tool" value="rewrite-config">' . esc_html__('Repair', 'atlas-cache') . '</button>';
         echo '</div></div>';
     }
 
@@ -1206,18 +1231,18 @@ final class AdminMenu
         if ($rows === []) {
             $databaseError = $this->queue->lastDatabaseError();
             if ($databaseError !== '') {
-                echo '<div class="notice notice-error"><p>Queue table could not be read: ' . esc_html($databaseError) . '</p></div>';
+                echo '<div class="notice notice-error"><p>' . esc_html__('Queue table could not be read: ', 'atlas-cache') . esc_html($databaseError) . '</p></div>';
                 return;
             }
 
-            echo '<p><strong>No queue jobs found.</strong></p>';
-            echo '<p class="description">Use <strong>Revalidate site</strong> to queue sitemap URLs while keeping existing cache available. <strong>Purge site</strong> deletes cache immediately and queues a rebuild when cache is enabled.</p>';
+            echo '<p><strong>' . esc_html__('No queue jobs found.', 'atlas-cache') . '</strong></p>';
+            echo '<p class="description">' . esc_html__('Use Revalidate site to queue sitemap URLs while keeping existing cache available. Purge site deletes cache immediately and queues a rebuild when cache is enabled.', 'atlas-cache') . '</p>';
             return;
         }
 
         echo '<div class="atlas-cache-table-wrap">';
         echo '<table class="widefat striped"><thead><tr>';
-        echo '<th>URL</th><th>Type</th><th>Status</th><th>Priority</th><th>Attempts</th><th>Available at</th><th>Updated at</th><th>Error</th>';
+        echo '<th>URL</th><th>' . esc_html__('Type', 'atlas-cache') . '</th><th>' . esc_html__('Status', 'atlas-cache') . '</th><th>' . esc_html__('Priority', 'atlas-cache') . '</th><th>' . esc_html__('Attempts', 'atlas-cache') . '</th><th>' . esc_html__('Available at', 'atlas-cache') . '</th><th>' . esc_html__('Updated at', 'atlas-cache') . '</th><th>' . esc_html__('Error', 'atlas-cache') . '</th>';
         echo '</tr></thead><tbody>';
 
         foreach ($rows as $row) {
@@ -1239,11 +1264,11 @@ final class AdminMenu
 
     private function renderQueueSummary(): void
     {
-        echo '<p>The queue contains background cache jobs. Site-wide revalidation uses sitemap URLs. <strong>revalidate</strong> rebuilds cached HTML without removing the old file first. <strong>purge</strong> can appear for page-level purge actions and removes cached HTML for that URL.</p>';
+        echo '<p>' . esc_html__('The queue contains background cache jobs. Site-wide revalidation uses sitemap URLs. revalidate rebuilds cached HTML without removing the old file first. purge can appear for page-level purge actions and removes cached HTML for that URL.', 'atlas-cache') . '</p>';
 
         $diagnostics = get_option('atlas_cache_diagnostics', []);
         if (is_array($diagnostics) && !empty($diagnostics['last_tool_message'])) {
-            echo '<div class="atlas-cache-info"><strong>Last tool action:</strong> ' . esc_html((string) $diagnostics['last_tool_message']) . '</div>';
+            echo '<div class="atlas-cache-info"><strong>' . esc_html__('Last tool action:', 'atlas-cache') . '</strong> ' . esc_html((string) $diagnostics['last_tool_message']) . '</div>';
         }
     }
 
@@ -1302,7 +1327,7 @@ final class AdminMenu
     private function isCacheablePublicUrl(string $url): bool
     {
         $parts = wp_parse_url($url);
-        if (!is_array($parts) || !empty($parts['query'])) {
+        if (!is_array($parts) || !empty($parts['query']) || RequestPolicy::isExcludedUrl($url, $this->settings->all()['excluded_url_patterns'])) {
             return false;
         }
 
@@ -1315,24 +1340,11 @@ final class AdminMenu
     /**
      * @param array<string, mixed> $settings
      */
-    private function mainCheckbox(string $key, string $label, array $settings, string $description): void
-    {
-        echo '<div class="atlas-cache-main-toggle">';
-        echo '<label><input type="checkbox" name="' . esc_attr($key) . '" value="1" ' . checked(!empty($settings[$key]), true, false) . '> <span>' . esc_html($label) . '</span></label>';
-        echo '<p class="description">' . esc_html($description) . '</p>';
-        echo '</div>';
-    }
-
-    /**
-     * @param array<string, mixed> $settings
-     */
     private function checkbox(string $key, string $label, array $settings, bool $disabled = false, string $description = ''): void
     {
-        echo '<div class="atlas-cache-field"><label><input type="checkbox" name="' . esc_attr($key) . '" value="1" ' . checked(!empty($settings[$key]), true, false) . disabled($disabled, true, false) . '> ' . esc_html($label) . '</label>';
-        if ($description !== '') {
-            echo '<p class="description">' . esc_html($description) . '</p>';
-        }
-        echo '</div>';
+        echo '<label class="aa-row"><strong>' . esc_html($label) . '</strong>';
+        echo '<span class="description">' . esc_html($description) . '</span>';
+        echo '<input type="checkbox" name="' . esc_attr($key) . '" value="1" ' . checked(!empty($settings[$key]), true, false) . disabled($disabled, true, false) . '></label>';
     }
 
     /**
@@ -1340,11 +1352,9 @@ final class AdminMenu
      */
     private function number(string $key, string $label, array $settings, int $min, int $max, string $description = ''): void
     {
-        echo '<div class="atlas-cache-field"><label><span class="atlas-cache-label">' . esc_html($label) . '</span><input type="number" class="small-text" name="' . esc_attr($key) . '" value="' . esc_attr((string) $settings[$key]) . '" min="' . esc_attr((string) $min) . '" max="' . esc_attr((string) $max) . '"></label>';
-        if ($description !== '') {
-            echo '<p class="description">' . esc_html($description) . '</p>';
-        }
-        echo '</div>';
+        echo '<label class="aa-row"><strong>' . esc_html($label) . '</strong>';
+        echo '<span class="description">' . esc_html($description) . '</span>';
+        echo '<input type="number" name="' . esc_attr($key) . '" value="' . esc_attr((string) $settings[$key]) . '" min="' . esc_attr((string) $min) . '" max="' . esc_attr((string) $max) . '"></label>';
     }
 
     /**
@@ -1373,6 +1383,6 @@ final class AdminMenu
             return $exception->getMessage();
         }
 
-        return is_writable($path) ? 'Writable: ' . $path : 'Not writable: ' . $path;
+        return is_writable($path) ? __('Writable: ', 'atlas-cache') . $path : __('Not writable: ', 'atlas-cache') . $path;
     }
 }

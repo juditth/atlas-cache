@@ -7,6 +7,7 @@ namespace AtlasCache\Queue;
 use AtlasCache\Cache\CacheKeyGenerator;
 use AtlasCache\Config\SettingsRepository;
 use AtlasCache\Debug\Logger;
+use AtlasCache\Request\RequestPolicy;
 use AtlasCache\Storage\CacheStorageInterface;
 
 final class QueueWorker
@@ -75,6 +76,13 @@ final class QueueWorker
                 }
                 $this->queue->markDone($id);
                 $this->logger->log('purge', 'DONE ' . $url);
+                $done++;
+                continue;
+            }
+
+            // Routes may have changed since this job was queued.
+            if (RequestPolicy::isExcludedUrl($url, $settings['excluded_url_patterns'])) {
+                $this->queue->markDone($id);
                 $done++;
                 continue;
             }

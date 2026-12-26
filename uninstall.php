@@ -56,6 +56,7 @@ function atlas_cache_uninstall_database_state(): void
         delete_option('external_updates-atlas-cache');
         foreach ([
             'atlas_cache_settings',
+            'atlas_cache_exclusions_seeded',
             'atlas_cache_diagnostics',
             'atlas_cache_db_migrations',
             'atlas_cache_installed_version',

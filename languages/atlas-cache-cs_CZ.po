@@ -1,0 +1,730 @@
+# Czech translations for atlas-cache.
+# Distributed under the plugin license.
+msgid ""
+msgstr ""
+"Project-Id-Version: atlas-cache 1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-26 12:54+0100\n"
+"PO-Revision-Date: 2026-12-26 13:01+0100\n"
+"Last-Translator: Atlas\n"
+"Language: cs_CZ\n"
+"Language-Team: cs_CZ\n"
+"Plural-Forms: nplurals=3; plural=((n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.10.3\n"
+
+msgid "General"
+msgstr "Obecné"
+
+msgid "Browser cache"
+msgstr "Cache prohlížeče"
+
+msgid "Tools"
+msgstr "Nástroje"
+
+msgid "Settings"
+msgstr "Nastavení"
+
+msgid "Cache rules"
+msgstr "Pravidla cache"
+
+msgid "Queue"
+msgstr "Fronta"
+
+msgid "Log"
+msgstr "Protokol"
+
+msgid "Diagnostics"
+msgstr "Diagnostika"
+
+msgid "Page cache"
+msgstr "Cache stránek"
+
+msgid "Enable cache"
+msgstr "Zapnout cache"
+
+msgid "Store public HTML and serve it to visitors who are signed out."
+msgstr "Ukládat veřejné HTML a zobrazovat ho nepřihlášeným návštěvníkům."
+
+msgid "Cache lifetime (seconds)"
+msgstr "Platnost cache (sekundy)"
+
+msgid "How long a cached page stays fresh."
+msgstr "Jak dlouho je uložená stránka aktuální."
+
+msgid "Serve pages during refresh"
+msgstr "Zobrazovat stránky během obnovy"
+
+msgid "Show the last cached version while a new one is generated."
+msgstr "Během vytváření nové verze zobrazit poslední uloženou verzi."
+
+msgid "Background updates"
+msgstr "Aktualizace na pozadí"
+
+msgid "Refresh interval (days)"
+msgstr "Interval obnovy (dny)"
+
+msgid "Queue all public pages for a refresh at this interval."
+msgstr "V tomto intervalu zařadit všechny veřejné stránky do fronty k obnově."
+
+msgid "URLs per run"
+msgstr "Počet URL v jedné dávce"
+
+msgid "How many queued URLs the worker may process in one run."
+msgstr "Počet adres z fronty, které lze zpracovat najednou."
+
+msgid "Delay after edits (minutes)"
+msgstr "Prodleva po úpravách (minuty)"
+
+msgid "Wait this long after the last edit before refreshing the page."
+msgstr "Doba čekání od poslední úpravy do obnovení stránky."
+
+msgid "Diagnostics and logs"
+msgstr "Diagnostika a protokoly"
+
+msgid "Debug HTTP headers"
+msgstr "Ladicí hlavičky HTTP"
+
+msgid ""
+"The basic X-Atlas-Cache status header is always sent. Enable this to add "
+"detailed reason, key and age headers."
+msgstr ""
+"Základní hlavička X-Atlas-Cache se odesílá vždy. Zapnutím přidáte důvod, "
+"klíč a stáří záznamu."
+
+msgid "Frontend debug comment"
+msgstr "Ladicí komentář na webu"
+
+msgid "Adds a diagnostic HTML comment to public pages. Use temporarily only."
+msgstr "Přidá diagnostický komentář do veřejného HTML. Používejte pouze dočasně."
+
+msgid "Auto-disable frontend debug after days"
+msgstr "Vypnout ladění webu po počtu dní"
+
+msgid ""
+"Public HTML debug output turns itself off after this time. Default is 14 "
+"days."
+msgstr "Po této době se ladění ve veřejném HTML vypne. Výchozí hodnota je 14 dní."
+
+msgid "File debug log"
+msgstr "Ukládat ladicí protokol"
+
+msgid ""
+"Writes STORE, BYPASS, PURGE and REVALIDATE events into log files in the "
+"cache directory."
+msgstr ""
+"Zapisovat události STORE, BYPASS, PURGE a REVALIDATE do protokolů v "
+"adresáři cache."
+
+msgid "Delete logs older than days"
+msgstr "Mazat protokoly starší než (dny)"
+
+msgid "Older log files are deleted during scheduled cleanup."
+msgstr "Starší soubory se smažou při plánovaném úklidu."
+
+msgid "Control how public pages and static files are cached."
+msgstr "Nastavte ukládání veřejných stránek a statických souborů do cache."
+
+msgid "Content and warm-up priority"
+msgstr "Obsah a pořadí přednačítání"
+
+msgid ""
+"Excluded content types are not cached or queued for warm-up. Changing "
+"exclusions clears existing HTML cache. Lower priority numbers run earlier"
+" in the queue."
+msgstr ""
+"Vyloučené typy obsahu se neukládají ani nepřednačítají. Změna výjimek "
+"vymaže uložené HTML. Nižší číslo znamená dřívější zpracování."
+
+msgid "Content types"
+msgstr "Typy obsahu"
+
+msgid "Content type"
+msgstr "Typ obsahu"
+
+msgid "Slug"
+msgstr "Identifikátor"
+
+msgid "Priority"
+msgstr "Priorita"
+
+msgid "Exclude"
+msgstr "Vyloučit"
+
+msgid "Exclude from cache processing"
+msgstr "Vyloučit z cache"
+
+msgid "Taxonomy archives"
+msgstr "Archivy taxonomií"
+
+msgid "Taxonomy archive"
+msgstr "Archiv taxonomie"
+
+msgid "Static file browser cache"
+msgstr "Statické soubory v cache prohlížeče"
+
+msgid ""
+"Set how long browsers may reuse each file type. Zero adds no Atlas Cache "
+"rule for that type; existing server settings can still apply. HTML page "
+"caching is controlled by TTL on the General tab."
+msgstr ""
+"Nastavte dobu platnosti pro jednotlivé typy souborů. Při nule zůstává "
+"nastavení serveru beze změny. Platnost HTML nastavíte na kartě Obecné."
+
+msgid ""
+"These rules apply through the Atlas Cache block in an existing .htaccess "
+"file on Apache or LiteSpeed. Install the block under Tools. nginx does "
+"not use .htaccess."
+msgstr ""
+"Na serverech Apache a LiteSpeed vložte pravidla do existujícího souboru "
+".htaccess v sekci Nástroje. Nginx soubor .htaccess nepoužívá."
+
+msgid ""
+"On Apache, Atlas Cache also adds a gzip fallback if the homepage does not"
+" already report compression. If the check fails, gzip rules are not "
+"added."
+msgstr ""
+"Na Apache se při chybějící kompresi úvodní stránky přidá gzip. Když "
+"kontrola selže, pravidla pro gzip se nepřidají."
+
+msgid "days"
+msgstr "dní"
+
+msgid "Excluded URL patterns"
+msgstr "Vyloučené části adres URL"
+
+msgid "Sensitive cookies"
+msgstr "Citlivé cookies"
+
+msgid ""
+"Cookie prefixes that force BYPASS, such as login, cart and session "
+"cookies."
+msgstr ""
+"Předpony cookies, které vynutí obejití cache, například pro přihlášení, "
+"košík a relaci."
+
+msgid "Allowed query parameters"
+msgstr "Povolené parametry adresy"
+
+msgid ""
+"By default, query strings bypass cache. Add only parameters that are "
+"explicitly safe to cache."
+msgstr ""
+"Adresy s parametry běžně obcházejí cache. Přidejte pouze parametry, které"
+" lze bezpečně ukládat."
+
+msgid "Save rules"
+msgstr "Uložit pravidla"
+
+msgid "Saved."
+msgstr "Uloženo."
+
+msgid "Pending items"
+msgstr "Čekající položky"
+
+msgid "Done items"
+msgstr "Hotové položky"
+
+msgid "Failed items"
+msgstr "Neúspěšné položky"
+
+msgid "Enabled"
+msgstr "Zapnuto"
+
+msgid "Disabled"
+msgstr "Vypnuto"
+
+msgid "Disable cache"
+msgstr "Vypnout cache"
+
+msgid "Cache size"
+msgstr "Velikost cache"
+
+msgid "Cache files"
+msgstr "Soubory v cache"
+
+msgid "Not installed because cache is disabled"
+msgstr "Nenainstalováno kvůli vypnuté cache"
+
+msgid "Installed and active"
+msgstr "Nainstalováno a aktivní"
+
+msgid "Installed but inactive"
+msgstr "Nainstalováno, neaktivní"
+
+msgid "Outdated - repair required"
+msgstr "Zastaralá verze vyžaduje opravu"
+
+msgid "Owned by another plugin"
+msgstr "Patří jinému pluginu"
+
+msgid "Missing"
+msgstr "Chybí"
+
+msgid "No queue jobs found."
+msgstr "Fronta je prázdná."
+
+msgid "No logs are available yet."
+msgstr "Zatím nejsou žádné protokoly."
+
+msgid "Log file"
+msgstr "Soubor protokolu"
+
+msgid "Show"
+msgstr "Zobrazit"
+
+msgid "Revalidate site"
+msgstr "Obnovit cache webu"
+
+msgid "Purge site"
+msgstr "Vymazat cache webu"
+
+msgid "Run worker now"
+msgstr "Zpracovat dávku nyní"
+
+msgid ""
+"Queues URLs found in the sitemap for background revalidation. Existing "
+"cache remains available until the worker stores the new version."
+msgstr ""
+"Zařadí adresy z mapy webu do fronty k obnově na pozadí. Do uložení nové "
+"verze zůstane dostupná stávající cache."
+
+msgid ""
+"Immediately deletes all site cache files, then queues sitemap URLs for "
+"rebuilding. When cache is disabled, files are only deleted."
+msgstr ""
+"Ihned smaže celou cache a zařadí adresy z mapy webu do fronty. Při "
+"vypnuté cache pouze smaže soubory."
+
+msgid "Purge all site cache now and queue a rebuild if cache is enabled?"
+msgstr "Vymazat celou cache webu a při zapnuté cache zahájit její obnovu?"
+
+msgid ""
+"Processes pending queue items immediately, using the configured URLs-per-"
+"run limit. Revalidate jobs use an internal request."
+msgstr ""
+"Ihned zpracuje čekající položky podle limitu adres na dávku. K obnově "
+"používá interní požadavek."
+
+msgid "Remove"
+msgstr "Odstranit"
+
+msgid "Install"
+msgstr "Nainstalovat"
+
+msgid "Uninstall"
+msgstr "Odinstalovat"
+
+msgid "Install and enable cache"
+msgstr "Nainstalovat a zapnout cache"
+
+msgid "Repair"
+msgstr "Opravit"
+
+msgid "Compatibility checks"
+msgstr "Kontroly kompatibility"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Status"
+msgstr "Stav"
+
+msgid "Attempts"
+msgstr "Pokusy"
+
+msgid "Available at"
+msgstr "Dostupné od"
+
+msgid "Updated at"
+msgstr "Aktualizováno"
+
+msgid "Error"
+msgstr "Chyba"
+
+msgid "Last tool action:"
+msgstr "Poslední akce nástroje"
+
+msgid "Cache directory"
+msgstr "Adresář cache"
+
+msgid "Update endpoint"
+msgstr "Zdroj aktualizací"
+
+msgid "Last error"
+msgstr "Poslední chyba"
+
+msgid "Writable"
+msgstr "Zápis povolen"
+
+msgid "Not writable"
+msgstr "Zápis zakázán"
+
+msgid "HTML compression"
+msgstr "Komprese HTML"
+
+msgid "Page cache conflict"
+msgstr "Konflikt cache stránek"
+
+msgid "Server or proxy cache"
+msgstr "Cache serveru nebo proxy"
+
+msgid "Forms"
+msgstr "Formuláře"
+
+msgid "Another plugin or unknown"
+msgstr "Jiný nebo neznámý plugin"
+
+msgid "Enable WP_CACHE"
+msgstr "Zapnout WP_CACHE"
+
+msgid "Disable WP_CACHE"
+msgstr "Vypnout WP_CACHE"
+
+msgid "Disable advanced-cache.php"
+msgstr "Vypnout advanced-cache.php"
+
+msgid "Install advanced-cache.php"
+msgstr "Nainstalovat advanced-cache.php"
+
+msgid "Settings tabs"
+msgstr "Karty nastavení"
+
+msgid "X-Atlas-Cache status:"
+msgstr "Stav X-Atlas-Cache"
+
+msgid "means Atlas Cache served a stored HTML file."
+msgstr "znamená načtení uloženého HTML."
+
+msgid "means no stored HTML was served and WordPress generated the response."
+msgstr "znamená, že odpověď vytvořil WordPress."
+
+msgid ""
+"means the request was intentionally skipped, for example because it is "
+"admin, logged-in, Ajax, POST, REST, excluded or has a sensitive cookie."
+msgstr ""
+"znamená záměrné vynechání cache, například pro přihlášené uživatele, "
+"administraci, Ajax, POST, REST či citlivé cookies."
+
+msgid "Stylesheets"
+msgstr "Styly"
+
+msgid "CSS files."
+msgstr "Soubory CSS."
+
+msgid "JavaScript"
+msgstr "JavaScript"
+
+msgid "Scripts and WebAssembly."
+msgstr "Skripty a WebAssembly."
+
+msgid "Images"
+msgstr "Obrázky"
+
+msgid "Photos, graphics and icons."
+msgstr "Fotografie, grafika a ikony."
+
+msgid "Fonts"
+msgstr "Písma"
+
+msgid "Web fonts."
+msgstr "Webová písma."
+
+msgid "Audio and video"
+msgstr "Zvuk a video"
+
+msgid "Playable media files."
+msgstr "Přehrávatelné soubory médií."
+
+msgid "Documents"
+msgstr "Dokumenty"
+
+msgid "Downloads such as PDF and office files."
+msgstr "Soubory ke stažení včetně PDF a kancelářských dokumentů."
+
+msgid ".htaccess browser cache rules"
+msgstr "Pravidla cache prohlížeče v .htaccess"
+
+msgid ""
+"Manage the Atlas Cache block in an existing .htaccess file. Apache and "
+"LiteSpeed use browser cache rules; on Apache, gzip is added if "
+"compression is absent. nginx ignores .htaccess files."
+msgstr ""
+"Správa pravidel Atlas Cache v existujícím souboru .htaccess pro Apache a "
+"LiteSpeed. Na Apache se při chybějící kompresi přidá gzip. Nginx soubor "
+"ignoruje."
+
+msgid ""
+"WordPress loads this file before starting to serve cached HTML. Atlas "
+"Cache never replaces another plugin’s file. Its settings file is written "
+"automatically; use Repair if Diagnostics reports it missing or broken. "
+"Uninstall also disables cache."
+msgstr ""
+"WordPress tento soubor načítá před zobrazením uloženého HTML. Atlas Cache"
+" nepřepíše soubor jiného pluginu. Nastavení se zapisuje automaticky. "
+"Pokud diagnostika hlásí chybu, použijte opravu. Odinstalování také vypne "
+"cache."
+
+msgid ""
+"Logs are stored in wp-content/cache/atlas-cache/logs/ and are deleted "
+"automatically according to the retention setting."
+msgstr ""
+"Protokoly najdete v adresáři wp-content/cache/atlas-cache/logs/. Po "
+"nastavené době se automaticky smažou."
+
+msgid ""
+"Use Revalidate site to queue sitemap URLs while keeping existing cache "
+"available. Purge site deletes cache immediately and queues a rebuild when"
+" cache is enabled."
+msgstr ""
+"Obnova cache zařadí adresy z mapy webu do fronty a ponechá stávající "
+"cache dostupnou. Vymazání smaže cache okamžitě a při zapnuté cache "
+"naplánuje obnovu."
+
+msgid ""
+"The queue contains background cache jobs. Site-wide revalidation uses "
+"sitemap URLs. revalidate rebuilds cached HTML without removing the old "
+"file first. purge can appear for page-level purge actions and removes "
+"cached HTML for that URL."
+msgstr ""
+"Fronta obsahuje úlohy na pozadí. Obnova webu používá adresy z mapy webu. "
+"Úloha revalidate vytváří nové HTML bez předchozího smazání uložené verze."
+" Úloha purge smaže HTML pro danou adresu."
+
+msgid "Local PHP server cannot check itself."
+msgstr "Vestavěný server PHP nemůže kontrolovat sám sebe."
+
+msgid "Revalidate page"
+msgstr "Obnovit cache stránky"
+
+msgid "Purge page"
+msgstr "Vymazat cache stránky"
+
+msgid ""
+"Disabled - WordPress will not load advanced-cache.php until WP_CACHE is "
+"true."
+msgstr "Vypnuto. WordPress načte advanced-cache.php až po zapnutí WP_CACHE."
+
+msgid "advanced-cache.php owner"
+msgstr "Vlastník advanced-cache.php"
+
+msgid ".htaccess browser cache"
+msgstr "Cache prohlížeče v .htaccess"
+
+msgid "Atlas Cache gzip fallback"
+msgstr "Záložní komprese gzip"
+
+msgid "Installed in the Atlas Cache .htaccess block."
+msgstr "Nainstalováno v bloku Atlas Cache v .htaccess."
+
+msgid "Not installed."
+msgstr "Nenainstalováno."
+
+msgid "OK - no known active page-cache plugin detected."
+msgstr "Nebyl zjištěn další známý plugin pro cache stránek."
+
+msgid "OK - no known external cache headers detected on the homepage."
+msgstr "Úvodní stránka neobsahuje známé hlavičky externí cache."
+
+msgid "OK - no known active form plugin detected."
+msgstr "Nebyl zjištěn známý formulářový plugin."
+
+msgid ""
+"Warning: WooCommerce is active. Atlas Cache bypasses common cart, "
+"checkout, account and session cookies, but stores should use one "
+"WooCommerce-safe page cache setup only."
+msgstr ""
+"WooCommerce je aktivní. Atlas Cache vynechává běžné cookies košíku, "
+"pokladny, účtu a relace. Používejte jen jednu cache stránek kompatibilní "
+"s WooCommerce."
+
+msgid "OK - WooCommerce is not active."
+msgstr "WooCommerce není aktivní."
+
+msgid "Configured: "
+msgstr "Nastaveno: "
+
+msgid "Writable: "
+msgstr "Zápis povolen: "
+
+msgid "Not writable: "
+msgstr "Zápis zakázán: "
+
+msgid ""
+"Not configured - define ATLAS_CACHE_UPDATE_INFO_URL or use the "
+"atlas_cache_update_info_url filter."
+msgstr ""
+"Nastavte ATLAS_CACHE_UPDATE_INFO_URL nebo použijte filtr "
+"atlas_cache_update_info_url."
+
+msgid "Configured, but ignored - the update manifest URL must use HTTPS."
+msgstr "Nastavená adresa aktualizací musí používat HTTPS."
+
+msgid "Warning: another page-cache plugin is active: "
+msgstr "Je aktivní další plugin pro cache stránek: "
+
+msgid ""
+". Only one plugin should own advanced-cache.php. Atlas Cache does not "
+"overwrite another plugin’s file."
+msgstr ""
+". Soubor advanced-cache.php může spravovat pouze jeden plugin. Atlas "
+"Cache cizí soubor nepřepíše."
+
+msgid "Warning: cache-like response headers were detected on the homepage: "
+msgstr "Na úvodní stránce byly zjištěny hlavičky cache: "
+
+msgid ""
+". Atlas Cache only manages its own HTML files and will not purge this "
+"outer layer."
+msgstr ". Atlas Cache spravuje pouze vlastní HTML soubory a tuto vrstvu nevymaže."
+
+msgid "Warning: active form plugin detected: "
+msgstr "Aktivní formulářový plugin: "
+
+msgid ""
+". Exclude pages with forms unless the specific form is known to be cache-"
+"safe."
+msgstr ""
+". Pokud nemáte ověřenou kompatibilitu formulářů s cache, vylučte "
+"příslušné stránky."
+
+msgid "Could not check homepage response: "
+msgstr "Nelze ověřit odezvu úvodní stránky: "
+
+msgid "Homepage response uses "
+msgstr "Úvodní stránka používá kompresi "
+
+msgid " compression."
+msgstr "."
+
+msgid ""
+"No Content-Encoding reported on the homepage response. Configure "
+"compression at the web server or proxy if needed."
+msgstr ""
+"Úvodní stránka nevrátila hlavičku Content-Encoding. Podle potřeby "
+"nastavte kompresi na serveru nebo proxy."
+
+msgid "Not available - .htaccess was not found. This is normal on nginx servers."
+msgstr "Soubor .htaccess nebyl nalezen. Na Nginxu je to běžné."
+
+msgid "Atlas Cache browser cache rules are installed: "
+msgstr "Pravidla cache prohlížeče jsou nainstalovaná: "
+
+msgid "Available but not writable: "
+msgstr "Soubor je dostupný pouze pro čtení: "
+
+msgid "Available but not installed: "
+msgstr "Dostupné, pravidla nejsou nainstalovaná: "
+
+msgid "Settings saved, but .htaccess rules could not be updated: "
+msgstr "Nastavení je uložené, pravidla v .htaccess se nepodařilo aktualizovat: "
+
+msgid "Cache state could not be changed. Check diagnostics."
+msgstr "Stav cache se nepodařilo změnit. Zkontrolujte diagnostiku."
+
+msgid "Cache was enabled."
+msgstr "Cache byla zapnuta."
+
+msgid "Cache was disabled."
+msgstr "Cache byla vypnuta."
+
+msgid "Cache and WP_CACHE were disabled."
+msgstr "Cache i WP_CACHE byly vypnuty."
+
+msgid "Cache was disabled and Atlas Cache advanced-cache.php was removed."
+msgstr ""
+"Cache byla vypnuta a soubor advanced-cache.php pluginu Atlas Cache byl "
+"odstraněn."
+
+msgid "Atlas Cache advanced-cache.php is missing or outdated."
+msgstr "Soubor advanced-cache.php chybí nebo je zastaralý."
+
+msgid ""
+"Worker was not started because Atlas Cache advanced-cache.php is missing "
+"or outdated."
+msgstr ""
+"Zpracování se nespustilo, protože soubor advanced-cache.php chybí nebo je"
+" zastaralý."
+
+msgid "Cache is disabled. Enable the Atlas Cache master switch first."
+msgstr "Cache je vypnutá. Nejprve zapněte hlavní přepínač Atlas Cache."
+
+msgid ""
+"WP_CACHE was enabled in wp-config.php. Reload WordPress admin for the "
+"status card to update."
+msgstr ""
+"WP_CACHE bylo zapnuto ve wp-config.php. Stav aktualizujete načtením "
+"administrace."
+
+msgid ".htaccess browser cache rules were installed."
+msgstr "Pravidla cache prohlížeče byla zapsána do .htaccess."
+
+msgid ".htaccess browser cache rules were removed."
+msgstr "Pravidla cache prohlížeče byla odebrána z .htaccess."
+
+msgid "Fast-cache settings file was rewritten."
+msgstr "Soubor nastavení cache byl znovu zapsán."
+
+msgid "Cache is disabled. advanced-cache.php was not installed."
+msgstr "Cache je vypnutá. Soubor advanced-cache.php nebyl nainstalován."
+
+msgid "advanced-cache.php was reinstalled and its settings file was rewritten."
+msgstr ""
+"Soubor advanced-cache.php byl přeinstalován a jeho nastavení bylo "
+"přepsáno."
+
+msgid "Tool failed: "
+msgstr "Nástroj selhal: "
+
+msgid "Invalid page URL."
+msgstr "Neplatná adresa stránky."
+
+msgid "Page cache was deleted, but its rebuild could not be queued."
+msgstr "Cache stránky byla smazána, ale obnovu se nepodařilo zařadit do fronty."
+
+msgid "Site cache was deleted immediately. "
+msgstr "Cache webu byla ihned smazána. "
+
+msgid "Cache is disabled. No revalidation was queued."
+msgstr "Cache je vypnutá. Obnova nebyla naplánována."
+
+msgid "Sitemap revalidate queued: "
+msgstr "Obnova podle mapy webu naplánována: "
+
+msgid "homepage check failed: "
+msgstr "kontrola úvodní stránky selhala: "
+
+msgid "Worker run completed: processed=%1$d, done=%2$d, failed=%3$d."
+msgstr "Zpracování dokončeno. Celkem %1$d, hotovo %2$d, chyby %3$d."
+
+msgid ""
+"%1$d new, %2$d requeued, %3$d updated, %4$d skipped, %5$d failed, %6$d "
+"total."
+msgstr ""
+"Nové %1$d, znovu zařazené %2$d, aktualizované %3$d, přeskočené %4$d, "
+"neúspěšné %5$d, celkem %6$d."
+
+msgid "Queue table could not be read: "
+msgstr "Tabulku fronty nelze načíst: "
+
+msgid "Atlas Cache requires PHP 8.2 or newer."
+msgstr "Atlas Cache vyžaduje PHP 8.2 nebo novější."
+
+msgid "Atlas Cache requires WordPress 7.0 or newer."
+msgstr "Atlas Cache vyžaduje WordPress 7.0 nebo novější."
+
+msgid "You do not have permission to run Atlas Cache actions."
+msgstr "Nemáte oprávnění spouštět akce Atlas Cache."
+
+msgid ""
+"One rule per line. Use * for any part of a path, including slashes, e.g. "
+"*/archive/*. Rules without * match as before. Sitemap and WooCommerce "
+"rules are added once at installation. Update them here if the URLs "
+"change."
+msgstr ""
+"Jedno pravidlo na řádek. Hvězdička * zastoupí libovolnou část cesty "
+"včetně lomítek, např. */archive/*. Bez hvězdičky stačí zadat část adresy."
+" Pravidla pro mapy webu a WooCommerce se přidají jednou při instalaci. "
+"Při změně adres je upravte zde."

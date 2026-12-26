@@ -2,15 +2,16 @@
 /**
  * Plugin Name: Atlas Cache
  * Description: Jednoduchá a bezpečná HTML page cache přes advanced-cache.php drop-in.
- * Version:     0.1.21
- * Author:      Jitka Klingenbergová
- * Author URI:  https://vyladeny-web.cz/atlas-plugins/
- * License:     GPLv2 or later
- * Requires at least: 6.0
- * Requires PHP: 8.2
- * Update URI: atlas-cache
+ * Version: 1.0.0
+ * Author: Jitka Klingenbergová
+ * Author URI: https://vyladeny-web.cz/atlas-plugins/
+ * License: GPLv2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: atlas-cache
  * Domain Path: /languages
+ * Requires at least: 7.0
+ * Requires PHP: 8.2
+ * Update URI: https://vyladeny-web.cz/plugins/atlas-cache/
  */
 
 declare(strict_types=1);
@@ -19,7 +20,11 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('ATLAS_CACHE_VERSION', '0.1.21');
+add_action('init', static function (): void {
+    load_plugin_textdomain('atlas-cache', false, dirname(plugin_basename(__FILE__)) . '/languages');
+}, 0);
+
+define('ATLAS_CACHE_VERSION', '1.0.0');
 define('ATLAS_CACHE_FILE', __FILE__);
 define('ATLAS_CACHE_DIR', plugin_dir_path(__FILE__));
 define('ATLAS_CACHE_URL', plugin_dir_url(__FILE__));

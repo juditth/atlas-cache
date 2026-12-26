@@ -142,9 +142,25 @@ function atlas_cache_dropin_bypass_reason(array $config, array $server, array $c
         return 'QueryString';
     }
 
-    foreach ((array) ($config['excluded_url_patterns'] ?? []) as $pattern) {
-        $pattern = (string) $pattern;
-        if ($pattern !== '' && stripos($uri, $pattern) !== false) {
+    $path = rtrim($path, '/') . '/';
+    $patterns = (array) ($config['excluded_url_patterns'] ?? []);
+    foreach ($patterns as $pattern) {
+        if ($pattern === '') {
+            continue;
+        }
+        if (isset($config['excluded_path_regexes'][$pattern])) {
+            if (preg_match($config['excluded_path_regexes'][$pattern], $path) !== 0) {
+                return 'ExcludedUrl';
+            }
+        } elseif (str_starts_with($pattern, 'page_id=') && ctype_digit(substr($pattern, 8))) {
+            if (preg_match('~[?&]page_id=0*' . substr($pattern, 8) . '(?:&|$)~i', $uri)) {
+                return 'ExcludedUrl';
+            }
+        } elseif (str_starts_with($pattern, '=/')) {
+            if (strcasecmp($path, substr($pattern, 1)) === 0) {
+                return 'ExcludedUrl';
+            }
+        } elseif (stripos($uri, $pattern) !== false || (str_ends_with($pattern, '/') && stripos($path, $pattern) !== false)) {
             return 'ExcludedUrl';
         }
     }

@@ -7,6 +7,7 @@ namespace AtlasCache\WordPress;
 use AtlasCache\Config\SettingsRepository;
 use AtlasCache\Debug\Logger;
 use AtlasCache\Queue\QueueRepository;
+use AtlasCache\Storage\CacheStorageInterface;
 
 final class ContentChangeSubscriber
 {
@@ -21,7 +22,8 @@ final class ContentChangeSubscriber
         SettingsRepository $settings,
         Logger $logger,
         SitemapUrlCollector $sitemapUrlCollector,
-        CacheWarmupPriorityResolver $priorityResolver
+        CacheWarmupPriorityResolver $priorityResolver,
+        private CacheStorageInterface $storage
     )
     {
         $this->queue = $queue;
@@ -33,10 +35,28 @@ final class ContentChangeSubscriber
 
     public function register(): void
     {
+        add_action('post_updated', [$this, 'onVisibilityChange'], 1, 3);
+        add_action('deleted_post', [$this, 'onDeletion'], 1, 2);
         add_action('save_post', [$this, 'onSavePost'], 20, 3);
         add_action('wp_update_nav_menu', [$this, 'onGlobalChange']);
         add_action('customize_save_after', [$this, 'onGlobalChange']);
         add_action('switch_theme', [$this, 'onGlobalChange']);
+    }
+
+    /** Archives and widgets can contain excerpts even after a permalink changes. */
+    public function onVisibilityChange(int $id, \WP_Post $after, \WP_Post $before): void
+    {
+        if ($after->post_password !== '' || !is_post_publicly_viewable($after)) {
+            $this->onDeletion($id, $before);
+        }
+    }
+
+    /** Invalidate shared HTML synchronously when public content disappears. */
+    public function onDeletion(int $id, \WP_Post $before): void
+    {
+        if ($before->post_password === '' && is_post_publicly_viewable($before)) {
+            $this->storage->purgeAll();
+        }
     }
 
     public function onSavePost(int $postId, \WP_Post $post, bool $update): void
@@ -49,7 +69,7 @@ final class ContentChangeSubscriber
             return;
         }
 
-        if ($post->post_status !== 'publish') {
+        if ($post->post_status !== 'publish' || $post->post_password !== '') {
             return;
         }
 

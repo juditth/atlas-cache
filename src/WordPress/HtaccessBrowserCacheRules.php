@@ -51,20 +51,20 @@ final class HtaccessBrowserCacheRules
     public function status(): string
     {
         if (!is_file($this->path)) {
-            return 'Not available - .htaccess was not found. This is normal on nginx servers.';
+            return __('Not available - .htaccess was not found. This is normal on nginx servers.', 'atlas-cache');
         }
 
         $contents = file_get_contents($this->path);
         $hasBlock = is_string($contents) && strpos($contents, self::START_MARKER) !== false;
         if ($hasBlock) {
-            return 'Atlas Cache browser cache rules are installed: ' . $this->path;
+            return __('Atlas Cache browser cache rules are installed: ', 'atlas-cache') . $this->path;
         }
 
         if (!is_writable($this->path)) {
-            return 'Available but not writable: ' . $this->path;
+            return __('Available but not writable: ', 'atlas-cache') . $this->path;
         }
 
-        return 'Available but not installed: ' . $this->path;
+        return __('Available but not installed: ', 'atlas-cache') . $this->path;
     }
 
     /** Whether the existing .htaccess contains Atlas Cache browser cache rules. */

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+function __(string $text, string $domain): string { return $text; }
 
 const ARRAY_A = 'ARRAY_A';
 $enabled = true;

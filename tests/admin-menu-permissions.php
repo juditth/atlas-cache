@@ -8,6 +8,7 @@ function current_user_can(string $capability): bool
     return $capability === 'manage_options' && $GLOBALS['canManageOptions'];
 }
 
+function __(string $value, string $domain): string { return $value; }
 function plugin_basename(string $file): string { return $file; }
 function sanitize_title(string $title): string { return strtolower(str_replace(' ', '-', $title)); }
 function set_url_scheme(string $url): string { return $url; }

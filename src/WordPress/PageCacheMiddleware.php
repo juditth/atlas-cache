@@ -68,6 +68,14 @@ final class PageCacheMiddleware
             return;
         }
 
+        if (is_singular()) {
+            $post = get_queried_object();
+            if (!$post instanceof \WP_Post || $post->post_password !== '' || !is_post_publicly_viewable($post)) {
+                $this->debugHeader('BYPASS', 'ProtectedContent');
+                return;
+            }
+        }
+
         $settings = $this->settings->all();
         $excludedPostTypes = $settings['excluded_post_types'];
         if ($excludedPostTypes !== [] && (is_singular($excludedPostTypes)

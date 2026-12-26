@@ -1,10 +1,10 @@
 === Atlas Cache ===
 Contributors: jitka88
 Tags: cache, page cache, html cache, performance, advanced-cache
-Requires at least: 6.0
-Tested up to: 6.6
+Requires at least: 7.0
+Tested up to: 7.2
+Stable tag: 1.0.0
 Requires PHP: 8.2
-Stable tag: 0.1.21
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -58,13 +58,33 @@ Atlas Cache only caches public HTML. Logged-in users, admin requests, POST reque
 
 = Does Atlas Cache cache WooCommerce checkout or cart pages? =
 
-No. Common WooCommerce cart, checkout, account and session cookies are bypassed by default. Stores should still use one WooCommerce-safe page cache setup only.
+On first activation Atlas Cache adds sitemap rules and, if WooCommerce is active, the configured cart, checkout and account URLs to Cache rules. Paths include their child endpoints. Plain permalinks use page_id. WooCommerce session and cart cookies are also excluded by default.
+
+The list is editable. If you install WooCommerce later, rename a page or change permalinks, update Cache rules yourself. Reactivation preserves your edits. Atlas Cache does not look up WooCommerce pages during normal requests. Exclusions also apply to background refresh. The warm-up process can still read sitemaps to discover public URLs.
+
+= How do I exclude dynamic paths? =
+
+Enter one rule per line under Cache rules. A rule containing an asterisk matches the whole URL path, ignoring case, the query string and the final slash. Each asterisk matches any number of characters, including slashes. Other characters are literal.
+
+* `*/archive/*` excludes /archive/ and /blog/archive/2026/12/ while keeping /archive-news/.
+* `/shop/*/preview` excludes /shop/123/preview/ and /shop/category/123/preview/.
+* `*.pdf` matches paths ending in .pdf.
+
+Existing rules without an asterisk keep their original meaning. An asterisk by itself excludes every page.
 
 = Does Atlas Cache optimize CSS, JavaScript or images? =
 
 No. Atlas Cache is only an HTML page cache.
 
 == Changelog ==
+
+= 1.0.0 =
+
+* Require WordPress 7.0 or later and PHP 8.2 or later.
+* Introduce the shared Atlas settings interface and Czech translations.
+* Clear cached HTML when public content becomes private, password protected or deleted. Skip responses with X-Robots-Tag.
+* Support * in path exclusions for cache reads, writes and background refresh.
+* Add editable sitemap and WooCommerce exclusions on first activation. Review existing rules after upgrading or changing URLs.
 
 = 0.1.21 =
 

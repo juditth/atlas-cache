@@ -1,9 +1,5 @@
-.atlas-cache {
-    max-width: 1180px;
-}
-
-.atlas-cache-header {
-    margin: 18px 0 16px;
+.atlas-cache.atlas-admin {
+    max-width: 900px;
 }
 
 .atlas-cache-grid {
@@ -43,8 +39,7 @@
     line-height: 1.35;
 }
 
-.atlas-cache-panel,
-.atlas-cache-form {
+.atlas-cache-panel {
     padding: 20px 22px;
     margin-top: 16px;
 }
@@ -52,29 +47,6 @@
 .atlas-cache-field {
     padding: 16px 0;
     border-bottom: 1px solid #f0f0f1;
-}
-
-.atlas-cache-main-toggle {
-    margin: 0 0 18px;
-    padding: 16px 18px;
-    background: #f6f7f7;
-    border: 1px solid #c3c4c7;
-    border-left: 4px solid #2271b1;
-    border-radius: 6px;
-}
-
-.atlas-cache-main-toggle label {
-    display: block;
-    font-size: 16px;
-    font-weight: 600;
-}
-
-.atlas-cache-main-toggle input {
-    margin-top: 0;
-}
-
-.atlas-cache-main-toggle .description {
-    margin: 8px 0 0;
 }
 
 .atlas-cache-field:first-of-type {
@@ -217,3 +189,15 @@
         flex-direction: column;
     }
 }
+
+.atlas-cache :is(.atlas-cache-panel, .atlas-cache-tool, .atlas-cache-card, .widefat) {
+    border-color: var(--aa-line);
+    border-radius: 9px;
+    box-shadow: none;
+    overflow-wrap: anywhere;
+}
+.atlas-cache .widefat :is(td, th) { padding: 12px 14px }
+.atlas-cache .widefat th { font-weight: 600 }
+.atlas-cache .atlas-cache-tool-actions { flex-shrink: 1 }
+.atlas-cache .atlas-cache-log-output { overflow-wrap: anywhere }
+.atlas-cache .atlas-cache-log-select select { min-height: 44px; padding: 6px 30px 6px 12px }

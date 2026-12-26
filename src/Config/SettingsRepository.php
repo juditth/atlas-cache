@@ -100,8 +100,11 @@ final class SettingsRepository
     private function mergeWithDefaults(array $settings): array
     {
         $merged = array_replace_recursive($this->defaults(), $settings);
-        if (array_key_exists('excluded_post_types', $settings)) {
-            $merged['excluded_post_types'] = $settings['excluded_post_types'];
+        // Numbered lists replace the defaults. Merging indexes resurrects removed exceptions.
+        foreach (['excluded_post_types', 'excluded_url_patterns'] as $key) {
+            if (array_key_exists($key, $settings)) {
+                $merged[$key] = $settings[$key];
+            }
         }
 
         return $merged;

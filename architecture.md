@@ -7,7 +7,7 @@ Plugin nedělá CSS optimalizace, JS optimalizace, image optimalizace, CDN, obje
 ## Cílové prostředí
 
 - PHP: 8.2+
-- WordPress: 6.0+
+- WordPress: 7.0+
 - Cache storage: `wp-content/cache/atlas-cache/`
 - Primární runtime: `advanced-cache.php` drop-in
 - Plugin menu: hlavní položka `Atlas Cache`

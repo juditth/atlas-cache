@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace AtlasCache\Queue;
 
+use AtlasCache\Config\SettingsRepository;
 use AtlasCache\Database\DatabaseMigrator;
+use AtlasCache\Request\RequestPolicy;
 use wpdb;
 
 final class QueueRepository
@@ -147,6 +149,9 @@ final class QueueRepository
         }
 
         $mode = $this->normalizeMode($mode);
+        if ($mode !== 'purge' && RequestPolicy::isExcludedUrl($url, get_option(SettingsRepository::OPTION_NAME, [])['excluded_url_patterns'] ?? [])) {
+            return 'skipped';
+        }
         $cacheKey = $this->cacheKeyForUrl($url);
         $table = $this->table();
         $now = current_time('mysql', true);

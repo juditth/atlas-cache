@@ -18,13 +18,13 @@ final class Activator
     {
         if (PHP_VERSION_ID < 80200) {
             deactivate_plugins(plugin_basename(ATLAS_CACHE_FILE));
-            wp_die(esc_html__('Atlas Cache vyžaduje PHP 8.2 nebo novější.', 'atlas-cache'));
+            wp_die(esc_html__('Atlas Cache requires PHP 8.2 or newer.', 'atlas-cache'));
         }
 
         global $wp_version;
-        if (version_compare((string) $wp_version, '6.0', '<')) {
+        if (version_compare((string) $wp_version, '7.0', '<')) {
             deactivate_plugins(plugin_basename(ATLAS_CACHE_FILE));
-            wp_die(esc_html__('Atlas Cache vyžaduje WordPress 6.0 nebo novější.', 'atlas-cache'));
+            wp_die(esc_html__('Atlas Cache requires WordPress 7.0 or newer.', 'atlas-cache'));
         }
 
         $paths = PluginFactory::paths();
@@ -39,6 +39,7 @@ final class Activator
 
         try {
             $settings->ensureDefaults();
+            InitialExclusions::install($settings);
             $storage->ensureBaseDirectories();
             $queue->install();
             $runtimeConfigWriter->write();

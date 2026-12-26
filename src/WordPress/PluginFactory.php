@@ -42,7 +42,7 @@ final class PluginFactory
         $wpConfigEditor = new WpConfigEditor();
         $queue = new QueueRepository($GLOBALS['wpdb']);
         $worker = new QueueWorker($queue, $settings, $logger, $cacheKeyGenerator, $storage);
-        $contentChangeSubscriber = new ContentChangeSubscriber($queue, $settings, $logger, $sitemapUrlCollector, $priorityResolver);
+        $contentChangeSubscriber = new ContentChangeSubscriber($queue, $settings, $logger, $sitemapUrlCollector, $priorityResolver, $storage);
         $middleware = new PageCacheMiddleware(
             $settings,
             $cacheKeyGenerator,

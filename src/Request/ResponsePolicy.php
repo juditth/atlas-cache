@@ -28,6 +28,11 @@ final class ResponsePolicy
                 $hasHtmlContentType = true;
             }
 
+            // A static HTML hit cannot replay response-specific indexing directives.
+            if (str_starts_with($lower, 'x-robots-tag:')) {
+                return 'RobotsHeader';
+            }
+
             if (strpos($lower, 'set-cookie:') === 0) {
                 return 'SetCookie';
             }

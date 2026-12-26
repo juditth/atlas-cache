@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AtlasCache\Config;
 
+use AtlasCache\Request\RequestPolicy;
 use AtlasCache\Storage\CachePaths;
 use RuntimeException;
 
@@ -24,6 +25,13 @@ final class RuntimeConfigWriter
         $refreshToken = !empty($settings['enabled'])
             ? $this->settings->ensureRefreshToken()
             : (string) $settings['refresh_token'];
+        // The standalone drop-in receives ready-to-use patterns when settings change.
+        $wildcards = [];
+        foreach ($settings['excluded_url_patterns'] as $pattern) {
+            if (str_contains($pattern, '*')) {
+                $wildcards[$pattern] = RequestPolicy::wildcardRegex($pattern);
+            }
+        }
         $config = [
             'enabled' => (bool) $settings['enabled'],
             'cache_root' => $this->paths->root(),
@@ -35,6 +43,7 @@ final class RuntimeConfigWriter
             'refresh_token' => $refreshToken,
             'allowed_hosts' => $this->allowedHosts(),
             'sensitive_cookies' => array_values((array) $settings['sensitive_cookies']),
+            'excluded_path_regexes' => $wildcards,
             'excluded_url_patterns' => array_values((array) $settings['excluded_url_patterns']),
             'excluded_post_types' => array_values((array) $settings['excluded_post_types']),
             'query_string_whitelist' => array_values((array) $settings['query_string_whitelist']),
