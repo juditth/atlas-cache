@@ -117,6 +117,11 @@ exit;
  */
 function atlas_cache_dropin_bypass_reason(array $config, array $server, array $cookies): ?string
 {
+    // A Markdown representation must never receive the cached HTML response.
+    if (stripos((string) ($server['HTTP_ACCEPT'] ?? ''), 'markdown') !== false) {
+        return 'Markdown';
+    }
+
     $method = strtoupper((string) ($server['REQUEST_METHOD'] ?? 'GET'));
     if ($method !== 'GET' && $method !== 'HEAD') {
         return 'PostRequest';

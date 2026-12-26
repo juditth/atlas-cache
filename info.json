@@ -2,15 +2,15 @@
   "name": "Atlas Cache",
   "author": "Jitka Klingenbergová",
   "author_homepage": "https://vyladeny-web.cz/atlas-plugins/",
-  "version": "1.0.0",
-  "download_url": "https://vyladeny-web.cz/plugins/atlas-cache/atlas-cache-1.0.0.zip",
+  "version": "1.0.1",
+  "download_url": "https://vyladeny-web.cz/plugins/atlas-cache/atlas-cache-1.0.1.zip",
   "requires_php": "8.2",
   "requires": "7.0",
   "tested": "7.2",
   "last_updated": "2026-12-26",
   "sections": {
     "description": "Simple and safe HTML page cache.",
-    "changelog": "<h4>1.0.0</h4><ul><li>Require WordPress 7.0 or later and PHP 8.2 or later.</li><li>Introduce the shared Atlas settings interface and Czech translations.</li><li>Clear cached HTML when public content becomes private, password protected or deleted. Skip responses with X-Robots-Tag.</li><li>Support * in path exclusions for cache reads, writes and background refresh.</li><li>Add editable sitemap and WooCommerce exclusions on first activation. Review existing rules after upgrading or changing URLs.</li></ul><h4>0.1.21</h4><ul><li>Purge page immediately deletes cache and queues a rebuild.</li><li>Rename Clear cache files to Purge site and queue site rebuilding after immediate deletion.</li><li>Keep existing HTML available during revalidation.</li></ul><h4>0.1.20</h4><ul><li>Correct author details in update metadata and declare the translation directory.</li><li>Retain the admin-menu permission fix from 0.1.19.</li></ul>0.1.19: Fix a fatal admin-menu error for users without manage_options; preserve administrator menu order and access restrictions. 0.1.18: Send only the required refresh token during revalidation so redundant request headers cannot trigger unrelated no-store responses."
+    "changelog": "<h4>1.0.1</h4><ul><li>Bypass HTML page caching for requests accepting Markdown.</li></ul><h4>1.0.0</h4><ul><li>Require WordPress 7.0 or later and PHP 8.2 or later.</li><li>Introduce the shared Atlas settings interface and Czech translations.</li><li>Clear cached HTML when public content becomes private, password protected or deleted. Skip responses with X-Robots-Tag.</li><li>Support * in path exclusions for cache reads, writes and background refresh.</li><li>Add editable sitemap and WooCommerce exclusions on first activation. Review existing rules after upgrading or changing URLs.</li></ul><h4>0.1.21</h4><ul><li>Purge page immediately deletes cache and queues a rebuild.</li><li>Rename Clear cache files to Purge site and queue site rebuilding after immediate deletion.</li><li>Keep existing HTML available during revalidation.</li></ul><h4>0.1.20</h4><ul><li>Correct author details in update metadata and declare the translation directory.</li><li>Retain the admin-menu permission fix from 0.1.19.</li></ul>0.1.19: Fix a fatal admin-menu error for users without manage_options; preserve administrator menu order and access restrictions. 0.1.18: Send only the required refresh token during revalidation so redundant request headers cannot trigger unrelated no-store responses."
   },
   "homepage": "https://vyladeny-web.cz/plugins/atlas-cache/"
 }

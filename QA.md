@@ -1,4 +1,8 @@
-# Atlas Cache · ověření pracovní verze 1.0.0 nad cdd85e3
+# Atlas Cache · ověření pracovní verze 1.0.1
+
+Požadavky s Accept pro text/markdown, text/x-markdown a application/markdown obcházejí čtení i zápis HTML. Integrační test MarkdownPress ověřuje HTML a Markdown na stejné adrese po zahřátí cache. Po aktualizaci ověřte na hostingu i výměnu vlastního drop-inu a chování CDN.
+
+## Základní sada 1.0.0 nad cdd85e3
 
 Správce řídí pravidla a mazání cache. Veřejný návštěvník smí dostat pouze sdílené HTML. Zákaznické účty a košíky ve zkouškách obsahují syntetická data. Testy neběží na zákaznické databázi.
 

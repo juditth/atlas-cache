@@ -36,6 +36,11 @@ $policy = new RequestPolicy();
 expectCache(readCache($server) === 'wordpress', 'empty cache falls through');
 $storage->write($key, 'catalog', ['post_type'=>'page', 'generated_at'=>gmdate('c')]);
 expectCache(readCache($server) === 'catalog', 'anonymous page hit');
+foreach (['text/markdown','text/x-markdown','application/markdown'] as $accept) {
+    $request = ['HTTP_ACCEPT'=>$accept] + $server;
+    expectCache(readCache($request) === 'wordpress', 'Markdown bypasses cached HTML: '.$accept);
+    expectCache($policy->bypassReason($options, $request, []) === 'Markdown', 'Markdown bypasses HTML storage');
+}
 expectCache(readCache(['REQUEST_METHOD'=>'HEAD'] + $server) === '', 'HEAD has no body');
 
 foreach (['wordpress_logged_in_fixture', 'wp-postpass_fixture', 'woocommerce_cart_hash',

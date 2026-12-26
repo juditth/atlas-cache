@@ -71,6 +71,11 @@ final class RequestPolicy
             return 'ExcludedUrl';
         }
 
+        // A Markdown representation must never receive the cached HTML response.
+        if (stripos((string) ($server['HTTP_ACCEPT'] ?? ''), 'markdown') !== false) {
+            return 'Markdown';
+        }
+
         if ($this->isRefreshRequest($settings, $server)) {
             return null;
         }
