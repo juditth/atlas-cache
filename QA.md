@@ -1,4 +1,4 @@
-# Atlas Cache · ověření pracovní verze 1.0.1
+# Atlas Cache · ověření pracovní verze 1.0.2
 
 Požadavky s Accept pro text/markdown, text/x-markdown a application/markdown obcházejí čtení i zápis HTML. Integrační test MarkdownPress ověřuje HTML a Markdown na stejné adrese po zahřátí cache. Po aktualizaci ověřte na hostingu i výměnu vlastního drop-inu a chování CDN.
 
@@ -20,3 +20,7 @@ Integrační test ověřuje vnořené adresy, vlastní endpointy, přesné ID st
 ## Zástupné znaky v cestách
 
 V integračním testu drop-in.php se pravidla s hvězdičkou ukládají do nastavení oddělené instalace. Test porovnává časné načtení existujícího HTML, zápis, interní obnovu a zařazení do fronty. Pokrývá vnořené cesty, chybějící koncové lomítko, rozdílnou velikost písmen, doslovné znaky jako tečka a plus, URL s parametry i návrat k běžnému načítání po odstranění pravidla.
+
+## Integrační testy administrace
+
+V místním projektu spusťte `ATLAS_ADMIN_ONLY=1 ./atlas frontend`. Sada `tests/integration/actions.php` běží na dočasném webu. Ověřuje soukromé odpovědi při obnovení cache, výjimky pro příspěvky, změny šablon, vnořené sitemapy a náhradní seznam publikovaného obsahu. Kontroluje také zámky a opakování úloh, mazání starých logů, kolize s jiným pluginem, zachování vlastního WP_CACHE a odinstalaci. Pro měření včetně veřejného webu použijte `./atlas coverage`.
