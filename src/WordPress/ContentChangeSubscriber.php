@@ -195,10 +195,10 @@ final class ContentChangeSubscriber
         $created = 0;
         $priorities = $this->priorityResolver->priorities();
         $taxonomyPriorities = $this->priorityResolver->taxonomyPriorities();
-        $excludedPostTypes = $this->settings->all()['excluded_post_types'];
+        $exclusions = $this->settings->all();
 
         foreach ($urls as $url) {
-            if ($this->priorityResolver->isExcludedUrl($url, $excludedPostTypes)) {
+            if ($this->priorityResolver->isExcludedUrl($url, $exclusions['excluded_post_types'], $exclusions['excluded_taxonomies'])) {
                 continue;
             }
             $status = $this->queue->enqueueUrlDetailed($url, $this->priorityResolver->priorityForUrl($url, $priorities, $taxonomyPriorities), 'revalidate', $delay);

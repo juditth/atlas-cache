@@ -33,6 +33,7 @@ final class SettingsRepository
                 'post' => 20,
             ],
             'excluded_post_types' => ['bricks_template'],
+            'excluded_taxonomies' => [],
             'taxonomy_priorities' => [
                 'category' => 15,
                 'post_tag' => 25,
@@ -101,7 +102,7 @@ final class SettingsRepository
     {
         $merged = array_replace_recursive($this->defaults(), $settings);
         // Numbered lists replace the defaults. Merging indexes resurrects removed exceptions.
-        foreach (['excluded_post_types', 'excluded_url_patterns'] as $key) {
+        foreach (['excluded_post_types', 'excluded_taxonomies', 'excluded_url_patterns'] as $key) {
             if (array_key_exists($key, $settings)) {
                 $merged[$key] = $settings[$key];
             }
@@ -131,7 +132,9 @@ final class SettingsRepository
         $settings['debug_log_retention_days'] = max(1, min(365, (int) $settings['debug_log_retention_days']));
         $settings['refresh_token'] = $this->normalizeToken((string) ($settings['refresh_token'] ?? ''));
         $settings['post_type_priorities'] = $this->normalizePriorityMap($settings['post_type_priorities'] ?? []);
-        $settings['excluded_post_types'] = array_values(array_filter(array_unique(array_map('sanitize_key', $this->normalizeStringList($settings['excluded_post_types'] ?? [])))));
+        foreach (['excluded_post_types', 'excluded_taxonomies'] as $key) {
+            $settings[$key] = array_values(array_filter(array_unique(array_map('sanitize_key', $this->normalizeStringList($settings[$key] ?? [])))));
+        }
         $settings['taxonomy_priorities'] = $this->normalizePriorityMap($settings['taxonomy_priorities'] ?? []);
         $settings['excluded_url_patterns'] = $this->normalizeStringList($settings['excluded_url_patterns'] ?? []);
         $settings['sensitive_cookies'] = $this->normalizeStringList($settings['sensitive_cookies'] ?? []);

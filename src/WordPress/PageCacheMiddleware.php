@@ -84,6 +84,15 @@ final class PageCacheMiddleware
             $this->debugHeader('BYPASS', 'ExcludedPostType');
             return;
         }
+        $taxonomy = '';
+        if (is_category() || is_tag() || is_tax()) {
+            $term = get_queried_object();
+            $taxonomy = $term instanceof \WP_Term ? $term->taxonomy : '';
+            if ($taxonomy === '' || in_array($taxonomy, $settings['excluded_taxonomies'], true)) {
+                $this->debugHeader('BYPASS', 'ExcludedTaxonomy');
+                return;
+            }
+        }
         $reason = $this->requestPolicy->bypassReason($settings, $_SERVER, $_COOKIE, false, $this->allowedHosts());
         if ($reason !== null) {
             $this->debugHeader('BYPASS', $reason);
@@ -92,8 +101,8 @@ final class PageCacheMiddleware
         }
 
         $this->bufferStarted = true;
-        ob_start(function (string $html) use ($settings): string {
-            return $this->storeResponse($html, $settings);
+        ob_start(function (string $html) use ($settings, $taxonomy): string {
+            return $this->storeResponse($html, $settings, $taxonomy);
         });
     }
 
@@ -105,7 +114,7 @@ final class PageCacheMiddleware
     /**
      * @param array<string, mixed> $settings
      */
-    private function storeResponse(string $html, array $settings): string
+    private function storeResponse(string $html, array $settings, string $taxonomy): string
     {
         $responseHeaders = headers_list();
         $reason = $this->responsePolicy->bypassReason($this->statusCode(), $responseHeaders, $html);
@@ -145,6 +154,7 @@ final class PageCacheMiddleware
                 'status' => $this->statusCode(),
                 'content_type' => 'text/html',
                 'post_type' => $this->currentPostType(),
+                'taxonomy' => $taxonomy,
                 'hash' => 'sha256:' . hash('sha256', $html),
                 'cache_key' => $key->debugKey(),
                 'version' => ATLAS_CACHE_VERSION,

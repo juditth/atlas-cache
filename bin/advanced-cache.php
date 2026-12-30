@@ -67,6 +67,13 @@ if ($atlasCacheExcludedPostTypes !== [] && (!array_key_exists('post_type', $atla
     atlas_cache_dropin_debug_headers($atlasCacheConfig, 'BYPASS', 'ExcludedPostType', $atlasCacheKey);
     return;
 }
+$atlasCacheExcludedTaxonomies = (array) ($atlasCacheConfig['excluded_taxonomies'] ?? []);
+// Old entries cannot distinguish term archives from other pages. Rebuild them once.
+if ($atlasCacheExcludedTaxonomies !== [] && (!is_string($atlasCacheMetaData['taxonomy'] ?? null)
+    || in_array($atlasCacheMetaData['taxonomy'], $atlasCacheExcludedTaxonomies, true))) {
+    atlas_cache_dropin_debug_headers($atlasCacheConfig, 'BYPASS', 'ExcludedTaxonomy', $atlasCacheKey);
+    return;
+}
 $atlasCacheGenerated = isset($atlasCacheMetaData['generated_at']) && is_string($atlasCacheMetaData['generated_at'])
     ? strtotime($atlasCacheMetaData['generated_at'])
     : filemtime($atlasCacheHtml);

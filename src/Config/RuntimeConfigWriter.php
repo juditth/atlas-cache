@@ -45,6 +45,7 @@ final class RuntimeConfigWriter
             'sensitive_cookies' => array_values((array) $settings['sensitive_cookies']),
             'excluded_path_regexes' => $wildcards,
             'excluded_url_patterns' => array_values((array) $settings['excluded_url_patterns']),
+            'excluded_taxonomies' => $settings['excluded_taxonomies'],
             'excluded_post_types' => array_values((array) $settings['excluded_post_types']),
             'query_string_whitelist' => array_values((array) $settings['query_string_whitelist']),
         ];

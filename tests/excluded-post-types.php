@@ -43,4 +43,13 @@ if ($settings->all()['excluded_post_types'] !== ['bricks_template', 'badslash'])
     throw new RuntimeException('Excluded post types must be normalized and unique.');
 }
 
+$settings->save(['excluded_taxonomies' => ['Category', 'category', 'product_cat']]);
+if ($settings->all()['excluded_taxonomies'] !== ['category', 'product_cat']) {
+    throw new RuntimeException('Taxonomy settings must be normalized and unique.');
+}
+$settings->save(['excluded_taxonomies' => []]);
+if ($settings->all()['excluded_taxonomies'] !== []) {
+    throw new RuntimeException('Taxonomy exclusions must be removable.');
+}
+
 echo "Excluded post type settings regression test passed.\n";

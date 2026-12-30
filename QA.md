@@ -1,4 +1,4 @@
-# Atlas Cache · ověření pracovní verze 1.0.2
+# Atlas Cache · ověření pracovní verze 1.1.0
 
 Požadavky s Accept pro text/markdown, text/x-markdown a application/markdown obcházejí čtení i zápis HTML. Integrační test MarkdownPress ověřuje HTML a Markdown na stejné adrese po zahřátí cache. Po aktualizaci ověřte na hostingu i výměnu vlastního drop-inu a chování CDN.
 

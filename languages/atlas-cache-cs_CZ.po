@@ -2,7 +2,7 @@
 # Distributed under the plugin license.
 msgid ""
 msgstr ""
-"Project-Id-Version: atlas-cache 1.0.2\n"
+"Project-Id-Version: atlas-cache 1.1.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-26 12:54+0100\n"
 "PO-Revision-Date: 2026-12-26 13:01+0100\n"
@@ -95,28 +95,25 @@ msgstr ""
 "klíč a stáří záznamu."
 
 msgid "Frontend debug comment"
-msgstr "Ladicí komentář na webu"
+msgstr "Diagnostické komentáře v HTML"
 
 msgid "Adds a diagnostic HTML comment to public pages. Use temporarily only."
-msgstr "Přidá diagnostický komentář do veřejného HTML. Používejte pouze dočasně."
+msgstr "Do zdrojového kódu veřejných stránek přidá komentář se stavem cache. Zapínejte jen dočasně."
 
 msgid "Auto-disable frontend debug after days"
-msgstr "Vypnout ladění webu po počtu dní"
+msgstr "Za kolik dní vypnout diagnostické komentáře?"
 
 msgid ""
 "Public HTML debug output turns itself off after this time. Default is 14 "
 "days."
-msgstr "Po této době se ladění ve veřejném HTML vypne. Výchozí hodnota je 14 dní."
+msgstr "Po uplynutí této doby přestane Atlas Cache přidávat komentáře do HTML. Výchozí hodnota je 14 dní."
 
 msgid "File debug log"
 msgstr "Ukládat ladicí protokol"
 
-msgid ""
-"Writes STORE, BYPASS, PURGE and REVALIDATE events into log files in the "
-"cache directory."
-msgstr ""
-"Zapisovat události STORE, BYPASS, PURGE a REVALIDATE do protokolů v "
-"adresáři cache."
+#, php-format
+msgid "Writes STORE, BYPASS, PURGE and REVALIDATE events to daily log files in %s"
+msgstr "Události STORE, BYPASS, PURGE a REVALIDATE se zapisují do denních protokolů ve složce %s"
 
 msgid "Delete logs older than days"
 msgstr "Mazat protokoly starší než (dny)"
@@ -728,3 +725,6 @@ msgstr ""
 "včetně lomítek, např. */archive/*. Bez hvězdičky stačí zadat část adresy."
 " Pravidla pro mapy webu a WooCommerce se přidají jednou při instalaci. "
 "Při změně adres je upravte zde."
+
+msgid "Excluding an archive also skips its paginated pages. Individual posts and products remain eligible for caching."
+msgstr "Výjimka platí pro celý archiv včetně stránkování. Jednotlivé příspěvky a produkty se mohou dál ukládat do cache."

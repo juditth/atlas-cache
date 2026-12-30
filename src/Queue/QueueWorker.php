@@ -7,7 +7,6 @@ namespace AtlasCache\Queue;
 use AtlasCache\Cache\CacheKeyGenerator;
 use AtlasCache\Config\SettingsRepository;
 use AtlasCache\Debug\Logger;
-use AtlasCache\Request\RequestPolicy;
 use AtlasCache\Storage\CacheStorageInterface;
 
 final class QueueWorker
@@ -81,7 +80,7 @@ final class QueueWorker
             }
 
             // Routes may have changed since this job was queued.
-            if (RequestPolicy::isExcludedUrl($url, $settings['excluded_url_patterns'])) {
+            if ($this->queue->isExcludedFromWarmup($url, $settings)) {
                 $this->queue->markDone($id);
                 $done++;
                 continue;

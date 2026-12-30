@@ -7,13 +7,14 @@ namespace AtlasCache\Queue;
 use AtlasCache\Config\SettingsRepository;
 use AtlasCache\Database\DatabaseMigrator;
 use AtlasCache\Request\RequestPolicy;
+use AtlasCache\WordPress\CacheWarmupPriorityResolver;
 use wpdb;
 
 final class QueueRepository
 {
     private wpdb $wpdb;
 
-    public function __construct(wpdb $wpdb)
+    public function __construct(wpdb $wpdb, private ?CacheWarmupPriorityResolver $resolver = null)
     {
         $this->wpdb = $wpdb;
     }
@@ -141,6 +142,18 @@ final class QueueRepository
         return in_array($this->enqueueUrlDetailed($url, $priority, $mode, $delaySeconds), ['created', 'requeued'], true);
     }
 
+    public function isExcludedFromWarmup(string $url, array $settings): bool
+    {
+        if (RequestPolicy::isExcludedUrl($url, $settings['excluded_url_patterns'] ?? [])) {
+            return true;
+        }
+        if (empty($settings['excluded_taxonomies'])) {
+            return false;
+        }
+        $this->resolver ??= new CacheWarmupPriorityResolver(new SettingsRepository());
+        return $this->resolver->isExcludedArchive($url, $settings['excluded_taxonomies']);
+    }
+
     public function enqueueUrlDetailed(string $url, int $priority = 10, string $mode = 'revalidate', int $delaySeconds = 0): string
     {
         $url = esc_url_raw($url);
@@ -149,7 +162,7 @@ final class QueueRepository
         }
 
         $mode = $this->normalizeMode($mode);
-        if ($mode !== 'purge' && RequestPolicy::isExcludedUrl($url, get_option(SettingsRepository::OPTION_NAME, [])['excluded_url_patterns'] ?? [])) {
+        if ($mode !== 'purge' && $this->isExcludedFromWarmup($url, (array) get_option(SettingsRepository::OPTION_NAME, []))) {
             return 'skipped';
         }
         $cacheKey = $this->cacheKeyForUrl($url);

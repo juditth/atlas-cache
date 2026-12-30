@@ -36,6 +36,13 @@ $policy = new RequestPolicy();
 expectCache(readCache($server) === 'wordpress', 'empty cache falls through');
 $storage->write($key, 'catalog', ['post_type'=>'page', 'generated_at'=>gmdate('c')]);
 expectCache(readCache($server) === 'catalog', 'anonymous page hit');
+$repo->save(['excluded_taxonomies'=>['category']] + $options);
+expectCache(readCache($server) === 'wordpress', 'legacy cache without taxonomy is rebuilt');
+foreach (['category'=>'wordpress', 'post_tag'=>'catalog', ''=>'catalog'] as $taxonomy=>$expected) {
+    $storage->write($key, 'catalog', ['post_type'=>'page', 'taxonomy'=>$taxonomy, 'generated_at'=>gmdate('c')]);
+    expectCache(readCache($server) === $expected, 'taxonomy read policy: '.$taxonomy);
+}
+$repo->save($options);
 foreach (['text/markdown','text/x-markdown','application/markdown'] as $accept) {
     $request = ['HTTP_ACCEPT'=>$accept] + $server;
     expectCache(readCache($request) === 'wordpress', 'Markdown bypasses cached HTML: '.$accept);

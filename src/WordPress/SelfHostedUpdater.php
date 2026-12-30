@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace AtlasCache\WordPress;
 
-use YahnisElsts\PluginUpdateChecker\v5\PucFactory;
+use YahnisElsts\PluginUpdateChecker\v6\PucFactory;
 
 final class SelfHostedUpdater
 {

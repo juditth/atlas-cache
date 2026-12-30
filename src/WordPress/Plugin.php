@@ -194,12 +194,12 @@ final class Plugin
         }
 
         try {
-            $excluded = $this->settings->all()['excluded_post_types'];
+            $exclusions = $this->settings->all();
             $priorities = $this->priorityResolver->priorities();
             $taxonomyPriorities = $this->priorityResolver->taxonomyPriorities();
             $queued = 0;
             foreach ($this->sitemapUrlCollector->collect() as $url) {
-                if ($this->priorityResolver->isExcludedUrl($url, $excluded)) {
+                if ($this->priorityResolver->isExcludedUrl($url, $exclusions['excluded_post_types'], $exclusions['excluded_taxonomies'])) {
                     continue;
                 }
                 $status = $this->queue->enqueueUrlDetailed($url, $this->priorityResolver->priorityForUrl($url, $priorities, $taxonomyPriorities), 'revalidate');

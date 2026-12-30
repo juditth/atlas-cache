@@ -40,7 +40,7 @@ final class PluginFactory
         $htaccessRules = new HtaccessBrowserCacheRules();
         $compressionProbe = new CompressionProbe();
         $wpConfigEditor = new WpConfigEditor();
-        $queue = new QueueRepository($GLOBALS['wpdb']);
+        $queue = new QueueRepository($GLOBALS['wpdb'], $priorityResolver);
         $worker = new QueueWorker($queue, $settings, $logger, $cacheKeyGenerator, $storage);
         $contentChangeSubscriber = new ContentChangeSubscriber($queue, $settings, $logger, $sitemapUrlCollector, $priorityResolver, $storage);
         $middleware = new PageCacheMiddleware(

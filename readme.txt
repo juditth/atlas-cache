@@ -3,7 +3,7 @@ Contributors: jitka88
 Tags: cache, page cache, html cache, performance, advanced-cache
 Requires at least: 7.0
 Tested up to: 7.2
-Stable tag: 1.0.2
+Stable tag: 1.1.0
 Requires PHP: 8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -77,6 +77,9 @@ Existing rules without an asterisk keep their original meaning. An asterisk by i
 No. Atlas Cache is only an HTML page cache.
 
 == Changelog ==
+
+= 1.1.0 =
+* Allow individual taxonomy archives to be excluded from caching and warm-up, including paginated pages. Update Plugin Update Checker and test wildcard exclusions, retry delays and recovery of interrupted cache jobs.
 
 = 1.0.2 =
 * Expand regression tests for private responses, cache exclusions, queue retries and configuration recovery.

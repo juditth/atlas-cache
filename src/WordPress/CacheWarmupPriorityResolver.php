@@ -13,6 +13,8 @@ final class CacheWarmupPriorityResolver
      * @var array<string, string>|null
      */
     private ?array $termArchiveMap = null;
+    /** @var list<string> */
+    private array $fullyIndexedTaxonomies = [];
 
     public function __construct(SettingsRepository $settings)
     {
@@ -57,7 +59,7 @@ final class CacheWarmupPriorityResolver
 
         $items = [];
         foreach ($taxonomies as $taxonomy) {
-            if (!$taxonomy instanceof \WP_Taxonomy || !is_taxonomy_viewable($taxonomy) || $taxonomy->rewrite === false || !$this->hasTermArchive($taxonomy->name)) {
+            if (!$taxonomy instanceof \WP_Taxonomy || !is_taxonomy_viewable($taxonomy) || $taxonomy->rewrite === false) {
                 continue;
             }
 
@@ -69,24 +71,6 @@ final class CacheWarmupPriorityResolver
         });
 
         return array_values($items);
-    }
-
-    private function hasTermArchive(string $taxonomy): bool
-    {
-        $termIds = get_terms([
-            'taxonomy' => $taxonomy,
-            'hide_empty' => false,
-            'fields' => 'ids',
-            'number' => 1,
-        ]);
-
-        if (!is_array($termIds) || $termIds === []) {
-            return false;
-        }
-
-        $link = get_term_link((int) $termIds[0], $taxonomy);
-
-        return is_string($link) && $this->normalizedPath($link) !== '';
     }
 
     /**
@@ -152,13 +136,18 @@ final class CacheWarmupPriorityResolver
     }
 
     /**
-     * Whether a public URL belongs to a post type excluded from caching.
+     * Check exclusions before scheduling a sitemap URL.
      *
      * @param list<string>|null $excluded
+     * @param list<string>|null $taxonomies
      */
-    public function isExcludedUrl(string $url, ?array $excluded = null): bool
+    public function isExcludedUrl(string $url, ?array $excluded = null, ?array $taxonomies = null): bool
     {
-        $excluded = $excluded ?? $this->settings->all()['excluded_post_types'];
+        $taxonomies ??= $this->settings->all()['excluded_taxonomies'];
+        if ($taxonomies && in_array($this->taxonomyForUrl($url), $taxonomies, true)) {
+            return true;
+        }
+        $excluded ??= $this->settings->all()['excluded_post_types'];
         if ($excluded === []) {
             return false;
         }
@@ -245,17 +234,51 @@ final class CacheWarmupPriorityResolver
         }
 
         $map = $this->termArchiveMap();
-        if (isset($map[$path])) {
-            return $map[$path];
+        return $map[$path] ?? $map[$this->withoutPagination($path)] ?? '';
+    }
+
+    private function withoutPagination(string $path): string
+    {
+        global $wp_rewrite;
+        $base = preg_quote($wp_rewrite->pagination_base ?? 'page', '~');
+        return preg_replace('~/' . $base . '/[1-9][0-9]*$~D', '', $path) ?? $path;
+    }
+
+    /** @param list<string> $excluded */
+    public function isExcludedArchive(string $url, array $excluded): bool
+    {
+        if ($excluded === []) {
+            return false;
         }
 
-        foreach ($map as $termPath => $taxonomy) {
-            if (strpos($path, $termPath . '/page/') === 0) {
-                return $taxonomy;
+        $path = $this->normalizedPath($url);
+        $base = $this->withoutPagination($path);
+        if ($base === '') {
+            return false;
+        }
+        // Reuse the sitemap index when available. A single queued job needs only its candidate term.
+        if (isset($this->termArchiveMap[$path]) || isset($this->termArchiveMap[$base])) {
+            return in_array($this->taxonomyForUrl($url), $excluded, true);
+        }
+        $names = array_values(array_filter(array_diff($excluded, $this->fullyIndexedTaxonomies), 'taxonomy_exists'));
+        if (!$names) {
+            return false;
+        }
+        $terms = get_terms([
+            'taxonomy' => $names,
+            'slug' => sanitize_title(rawurldecode(basename($base))),
+            'hide_empty' => false,
+            'update_term_meta_cache' => false,
+        ]);
+        if (is_array($terms)) {
+            foreach ($terms as $term) {
+                $link = get_term_link($term);
+                if (is_string($link) && $this->normalizedPath($link) === $base) {
+                    return true;
+                }
             }
         }
-
-        return '';
+        return false;
     }
 
     /**
@@ -280,6 +303,9 @@ final class CacheWarmupPriorityResolver
                 continue;
             }
 
+            if (count($termIds) < 10000) {
+                $this->fullyIndexedTaxonomies[] = $taxonomy->name;
+            }
             foreach ($termIds as $termId) {
                 $link = get_term_link((int) $termId, $taxonomy->name);
                 if (!is_string($link)) {
@@ -292,10 +318,6 @@ final class CacheWarmupPriorityResolver
                 }
             }
         }
-
-        uksort($map, static function (string $a, string $b): int {
-            return strlen($b) <=> strlen($a);
-        });
 
         $this->termArchiveMap = $map;
 

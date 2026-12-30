@@ -7,6 +7,19 @@ use AtlasCache\Queue\QueueRepository;
 if (!defined('ATLAS_TEST_SUITE') || !ATLAS_TEST_SUITE || PHP_SAPI!=='cli') exit(1);
 $menu=plugin_hook('admin_init',AdminMenu::class,'handleActions');
 $plugin=plugin_hook('init',Plugin::class,'syncSchedules');
+$key=new \AtlasCache\Cache\CacheKey('example.invalid','cs','mobile',['shop','books']);
+$segments=$key->pathSegments();
+$segments[]='changed';
+verify_case($key->host()==='example.invalid' && $key->language()==='cs' && $key->variant()==='mobile'
+    && $key->pathSegments()===['shop','books'] && $key->debugKey()==='example.invalid/cs/mobile/shop/books'
+    && $key->relativeDirectory()===implode(DIRECTORY_SEPARATOR,['example.invalid','cs','mobile','shop','books']),
+    'Cache key components and stable directory');
+$linksHook='plugin_action_links_'.plugin_basename(ATLAS_CACHE_FILE);
+$links=apply_filters($linksHook,['original']);
+verify_case(count($links)===2 && $links[1]==='original' && str_contains($links[0],admin_url('admin.php?page=atlas-cache-settings')),'Cache settings shortcut');
+wp_set_current_user(0);
+verify_case(apply_filters($linksHook,['original'])===['original'],'Guest has no Cache shortcut');
+wp_set_current_user($manager);
 $repo=new SettingsRepository();
 $q=new QueueRepository($GLOBALS['wpdb']);
 $dropin=WP_CONTENT_DIR.'/advanced-cache.php';
@@ -35,6 +48,15 @@ $article=wp_insert_post(['post_type'=>'post','post_status'=>'publish','post_titl
 $page=wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Garden']);
 $permalink=get_permalink($page);
 $term=get_term_link($category,'category');
+$tagId=wp_insert_term('Orchard','post_tag')['term_id'];
+wp_set_post_terms($article,[$tagId],'post_tag');
+$tagUrl=get_term_link($tagId,'post_tag');
+if (taxonomy_exists('product_cat')) {
+    $productCategory=wp_insert_term('Orchard','product_cat')['term_id'];
+    $productUrl=get_term_link($productCategory,'product_cat');
+    $productId=wp_insert_post(['post_type'=>'product','post_status'=>'publish','post_title'=>'Orchard product']);
+    wp_set_post_terms($productId,[$productCategory],'product_cat');
+}
 $requests=[];
 $http=static function($prev,$args,$url) use(&$requests,$term,$article,$permalink) {
     $requests[]=$url;
@@ -60,6 +82,27 @@ verify_case(in_array(home_url('/catalog.xml'),$requests,true),'Nested sitemap lo
 $priority=new CacheWarmupPriorityResolver($repo);
 verify_case($priority->priorityForUrl($permalink)===3 && $priority->isExcludedUrl(get_permalink($article)),'Page priority and exclusion');
 verify_case($priority->priorityForUrl($term)===64 && $priority->priorityForUrl(trailingslashit($term).'page/2/')===64,'Term pagination priority');
+$q->clearAll();
+verify_case($q->enqueueUrl($term), 'Archive queued before exclusion');
+$save('settings',['excluded_taxonomies'=>['category'=>1,'invented'=>1]]+$settings);
+verify_case($repo->all()['excluded_taxonomies']===['category'],'Only registered taxonomy saved');
+ob_start();
+$menu->settings();
+$form=ob_get_clean();
+verify_case(str_contains($form,esc_html(AtlasCache\WordPress\PluginFactory::paths()->logsRoot())),'Settings show the actual log directory');
+verify_case(str_contains($form,'name="excluded_taxonomies[category]" value="1" checked')
+    && str_contains($form,'name="excluded_taxonomies[post_tag]"'),'Archive checkboxes');
+$paged=trailingslashit($term).'page/2/';
+verify_case($priority->isExcludedUrl($term) && $priority->isExcludedUrl($paged)
+    && !$priority->isExcludedUrl($permalink) && !$priority->isExcludedUrl(get_permalink($article),[]),'Only taxonomy archives excluded');
+verify_case($q->enqueueUrlDetailed($paged)==='skipped' && $q->enqueueUrl($paged,10,'purge'),'Skip archive warmup but allow purge');
+$requests=[];
+$plugin->processQueue();
+$archiveStatus=$GLOBALS['wpdb']->get_var($GLOBALS['wpdb']->prepare("SELECT status FROM {$q->table()} WHERE url=%s",$term));
+verify_case(!in_array($term,$requests,true) && $archiveStatus==='done','Skip previously queued archive');
+$q->clearAll();
+$save('settings',$settings);
+verify_case(!$priority->isExcludedUrl($term) && $repo->all()['excluded_taxonomies']===[],'Re-enable taxonomy');
 update_option('page_on_front',$page);
 update_option('show_on_front','page');
 verify_case($priority->priorityForUrl(home_url('/'))===3,'Static front page');
@@ -84,6 +127,29 @@ require_once ABSPATH.WPINC.'/class-wp-admin-bar.php';
 $bar=new WP_Admin_Bar();
 $menu->registerAdminBar($bar);
 verify_case($bar->get_node('atlas-cache-purge-page') && $bar->get_node('atlas-cache-queue'),'Admin toolbar');
+$previousUri=$_SERVER['REQUEST_URI'];
+set_current_screen('front');
+try {
+    $_SERVER['REQUEST_URI']='/books/novels/';
+    $front=new WP_Admin_Bar();
+    $menu->registerAdminBar($front);
+    foreach (['purge-page','revalidate-page'] as $action) {
+        $node=$front->get_node('atlas-cache-'.$action);
+        verify_case((bool)$node,'Missing public toolbar action '.$action);
+        parse_str(wp_parse_url(html_entity_decode($node->href,ENT_QUOTES),PHP_URL_QUERY),$args);
+        verify_case($args['atlas_cache_tool']===$action && $args['atlas_cache_url']===home_url('/books/novels/')
+            && $args['atlas_cache_redirect']===home_url('/books/novels/')
+            && wp_verify_nonce($args['_wpnonce'],'atlas_cache_toolbar'),'Public toolbar target and return URL');
+    }
+    $_SERVER['REQUEST_URI'].='?page=2';
+    $front=new WP_Admin_Bar();
+    $menu->registerAdminBar($front);
+    verify_case(!$front->get_node('atlas-cache-purge-page') && !$front->get_node('atlas-cache-revalidate-page')
+        && $front->get_node('atlas-cache-queue'),'No page-specific actions for query URLs');
+} finally {
+    $_SERVER['REQUEST_URI']=$previousUri;
+    set_current_screen('dashboard');
+}
 foreach (['queue','log','diagnostics','tools','settings','rules'] as $view) {
     ob_start(); $menu->$view(); $html=ob_get_clean();
     verify_case((!in_array($view,['tools','rules','settings','queue']) || str_contains($html,'notice-success')) && str_contains($html,'atlas-admin'),"Rendered $view");
@@ -173,13 +239,31 @@ add_action('template_redirect',static function(){
     exit;
 },1);
 END);
-$fetch=static function($headers=[]) {
+$fetch=static function($headers=[],$path="/") {
     $context=stream_context_create(['http'=>['header'=>$headers,'timeout'=>25,'follow_location'=>0]]);
-    $body=file_get_contents(getenv('ATLAS_FRONT_URL').'/',false,$context);
+    $body=file_get_contents(getenv('ATLAS_FRONT_URL').$path,false,$context);
     verify_case(is_string($body) && preg_match('~^HTTP/\S+ 200 ~',$http_response_header[0]),'Local HTTP request failed');
     return $body;
 };
 try {
+    $archivePath=wp_parse_url($term,PHP_URL_PATH);
+    $articlePath=wp_parse_url(get_permalink($article),PHP_URL_PATH);
+    $save('settings',['excluded_taxonomies'=>['category'=>1],'excluded_post_types'=>[]]+$settings);
+    verify_case(str_contains($fetch([],wp_parse_url($tagUrl,PHP_URL_PATH)),'Atlas Cache: MISS'),'Same slug in another taxonomy remains cacheable');
+    foreach ([1,2] as $attempt) {
+        $archiveBody=$fetch([],$archivePath);
+        verify_case(str_contains($archiveBody,'Public fixture') && !str_contains($archiveBody,'Atlas Cache:'),'Excluded archive bypasses storage and hits');
+    }
+    verify_case(str_contains($fetch([],$articlePath),'Atlas Cache: MISS') && str_contains($fetch([],$articlePath),'Atlas Cache: HIT'),'Individual article remains cacheable');
+    $save('settings',['excluded_taxonomies'=>['post_tag'=>1,'product_cat'=>1],'excluded_post_types'=>[]]+$settings);
+    verify_case(!str_contains($fetch([],wp_parse_url($tagUrl,PHP_URL_PATH)),'Atlas Cache:'),'Exclude a previously cached tag');
+    if (isset($productUrl)) {
+        verify_case($priority->isExcludedUrl($productUrl) && !$priority->isExcludedUrl(get_permalink($productId)),'WooCommerce archive only');
+        verify_case(!str_contains($fetch([],wp_parse_url($productUrl,PHP_URL_PATH)),'Atlas Cache:'),'Product category bypass');
+        verify_case(str_contains($fetch([],wp_parse_url(get_permalink($productId),PHP_URL_PATH)),'Atlas Cache: MISS'),'Individual product remains cacheable');
+    }
+    $save('settings',$settings);
+    verify_case(str_contains($fetch([],$archivePath),'Atlas Cache: MISS') && str_contains($fetch([],$archivePath),'Atlas Cache: HIT'),'Archive cached after restoring settings');
     verify_case(!str_contains($fetch(),'Atlas Cache: MISS'),'Excluded posts homepage');
     update_option('show_on_front','page');
     foreach (['private','no-store','cookie','robots'] as $mode) {

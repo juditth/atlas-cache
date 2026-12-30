@@ -15,9 +15,14 @@ final class Logger
         $this->paths = $paths;
     }
 
+    public function directory(): string
+    {
+        return $this->paths->logsRoot();
+    }
+
     public function log(string $event, string $message): void
     {
-        $directory = $this->paths->logsRoot();
+        $directory = $this->directory();
         if (!is_dir($directory)) {
             wp_mkdir_p($directory);
         }
@@ -28,7 +33,7 @@ final class Logger
 
     public function cleanup(int $retentionDays): void
     {
-        $directory = $this->paths->logsRoot();
+        $directory = $this->directory();
         if (!is_dir($directory)) {
             return;
         }
@@ -46,7 +51,7 @@ final class Logger
      */
     public function files(): array
     {
-        $directory = $this->paths->logsRoot();
+        $directory = $this->directory();
         if (!is_dir($directory)) {
             return [];
         }
@@ -62,7 +67,7 @@ final class Logger
      */
     public function readLines(string $file, int $limit = 300): array
     {
-        $directory = $this->normalizePath($this->paths->logsRoot());
+        $directory = $this->normalizePath($this->directory());
         $file = $this->normalizePath($file);
 
         if ($file !== $directory && strpos($file, $directory . '/') !== 0) {

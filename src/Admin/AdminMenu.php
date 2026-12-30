@@ -12,7 +12,6 @@ use AtlasCache\Debug\Logger;
 use AtlasCache\DropIn\DropInInstaller;
 use AtlasCache\Queue\QueueRepository;
 use AtlasCache\Queue\QueueWorker;
-use AtlasCache\Request\RequestPolicy;
 use AtlasCache\Storage\CacheStorageInterface;
 use AtlasCache\WordPress\CacheWarmupPriorityResolver;
 use AtlasCache\WordPress\CompressionProbe;
@@ -284,7 +283,11 @@ final class AdminMenu
         $this->renderCacheStatusLegend();
         $this->checkbox('frontend_debug_enabled', __('Frontend debug comment', 'atlas-cache'), $settings, false, __('Adds a diagnostic HTML comment to public pages. Use temporarily only.', 'atlas-cache'));
         $this->number('frontend_debug_expires_after_days', __('Auto-disable frontend debug after days', 'atlas-cache'), $settings, 1, 365, __('Public HTML debug output turns itself off after this time. Default is 14 days.', 'atlas-cache'));
-        $this->checkbox('debug_log', __('File debug log', 'atlas-cache'), $settings, false, __('Writes STORE, BYPASS, PURGE and REVALIDATE events into log files in the cache directory.', 'atlas-cache'));
+        $this->checkbox('debug_log', __('File debug log', 'atlas-cache'), $settings, false, sprintf(
+            /* translators: %s is the absolute directory path for daily cache logs. */
+            __('Writes STORE, BYPASS, PURGE and REVALIDATE events to daily log files in %s', 'atlas-cache'),
+            $this->logger->directory()
+        ));
         $this->number('debug_log_retention_days', __('Delete logs older than days', 'atlas-cache'), $settings, 1, 365, __('Older log files are deleted during scheduled cleanup.', 'atlas-cache'));
         echo '</div></details>';
         submit_button();
@@ -505,7 +508,8 @@ final class AdminMenu
             'debug_log_retention_days' => (int) ($_POST['debug_log_retention_days'] ?? $current['debug_log_retention_days']),
             'refresh_token' => (string) $current['refresh_token'],
             'post_type_priorities' => $this->postedPostTypePriorities($current['post_type_priorities'] ?? []),
-            'excluded_post_types' => $this->postedExcludedPostTypes(),
+            'excluded_post_types' => $this->postedExclusions('excluded_post_types', $this->priorityResolver->postTypes()),
+            'excluded_taxonomies' => $this->postedExclusions('excluded_taxonomies', $this->priorityResolver->taxonomies()),
             'taxonomy_priorities' => $this->postedTaxonomyPriorities($current['taxonomy_priorities'] ?? []),
             'excluded_url_patterns' => $this->postedLines('excluded_url_patterns', $current['excluded_url_patterns']),
             'sensitive_cookies' => $this->postedLines('sensitive_cookies', $current['sensitive_cookies']),
@@ -519,7 +523,8 @@ final class AdminMenu
         $this->settings->save($settings);
         $savedSettings = $this->settings->all();
 
-        if ($current['excluded_post_types'] !== $savedSettings['excluded_post_types']) {
+        if ($current['excluded_post_types'] !== $savedSettings['excluded_post_types']
+            || $current['excluded_taxonomies'] !== $savedSettings['excluded_taxonomies']) {
             $this->storage->purgeAll();
             if (!empty($current['enabled']) && !empty($savedSettings['enabled'])) {
                 $this->queueSitemapRevalidation('Settings content type exclusions changed');
@@ -713,10 +718,10 @@ final class AdminMenu
         ];
         $priorities = $this->priorityResolver->priorities();
         $taxonomyPriorities = $this->priorityResolver->taxonomyPriorities();
-        $excludedPostTypes = $this->settings->all()['excluded_post_types'];
+        $exclusions = $this->settings->all();
 
         foreach ($urls as $url) {
-            if ($this->priorityResolver->isExcludedUrl($url, $excludedPostTypes)) {
+            if ($this->priorityResolver->isExcludedUrl($url, $exclusions['excluded_post_types'], $exclusions['excluded_taxonomies'])) {
                 $result['skipped']++;
                 continue;
             }
@@ -767,17 +772,16 @@ final class AdminMenu
     }
 
     /**
+     * @param list<\WP_Post_Type>|list<\WP_Taxonomy> $items
      * @return list<string>
      */
-    private function postedExcludedPostTypes(): array
+    private function postedExclusions(string $key, array $items): array
     {
-        $raw = isset($_POST['excluded_post_types']) && is_array($_POST['excluded_post_types'])
-            ? wp_unslash($_POST['excluded_post_types'])
-            : [];
+        $raw = isset($_POST[$key]) && is_array($_POST[$key]) ? wp_unslash($_POST[$key]) : [];
         $excluded = [];
-        foreach ($this->priorityResolver->postTypes() as $postType) {
-            if (!empty($raw[$postType->name])) {
-                $excluded[] = (string) $postType->name;
+        foreach ($items as $item) {
+            if (!empty($raw[$item->name])) {
+                $excluded[] = (string) $item->name;
             }
         }
 
@@ -840,7 +844,8 @@ final class AdminMenu
 
         if ($taxonomies !== []) {
             echo '<h3>' . esc_html__('Taxonomy archives', 'atlas-cache') . '</h3>';
-            echo '<table class="widefat striped atlas-cache-priority-table"><thead><tr><th>' . esc_html__('Taxonomy archive', 'atlas-cache') . '</th><th>' . esc_html__('Slug', 'atlas-cache') . '</th><th>' . esc_html__('Priority', 'atlas-cache') . '</th></tr></thead><tbody>';
+            echo '<p class="description">' . esc_html__('Excluding an archive also skips its paginated pages. Individual posts and products remain eligible for caching.', 'atlas-cache') . '</p>';
+            echo '<table class="widefat striped atlas-cache-priority-table"><thead><tr><th>' . esc_html__('Taxonomy archive', 'atlas-cache') . '</th><th>' . esc_html__('Slug', 'atlas-cache') . '</th><th>' . esc_html__('Priority', 'atlas-cache') . '</th><th>' . esc_html__('Exclude', 'atlas-cache') . '</th></tr></thead><tbody>';
             foreach ($taxonomies as $taxonomy) {
                 $name = (string) $taxonomy->name;
                 $label = (string) ($taxonomy->labels->name ?? $name);
@@ -849,6 +854,7 @@ final class AdminMenu
                 echo '<td>' . esc_html($label) . '</td>';
                 echo '<td><code>' . esc_html($name) . '</code></td>';
                 echo '<td><input type="number" class="small-text" aria-label="' . esc_attr(__('Priority', 'atlas-cache') . ' ' . $label) . '" name="taxonomy_priorities[' . esc_attr($name) . ']" value="' . esc_attr((string) $priority) . '" min="1" max="100"></td>';
+                echo '<td><label><input type="checkbox" name="excluded_taxonomies[' . esc_attr($name) . ']" value="1"' . checked(in_array($name, $settings['excluded_taxonomies'], true), true, false) . '> ' . esc_html__('Exclude from cache processing', 'atlas-cache') . '</label></td>';
                 echo '</tr>';
             }
             echo '</tbody></table>';
@@ -1327,7 +1333,7 @@ final class AdminMenu
     private function isCacheablePublicUrl(string $url): bool
     {
         $parts = wp_parse_url($url);
-        if (!is_array($parts) || !empty($parts['query']) || RequestPolicy::isExcludedUrl($url, $this->settings->all()['excluded_url_patterns'])) {
+        if (!is_array($parts) || !empty($parts['query']) || $this->queue->isExcludedFromWarmup($url, $this->settings->all())) {
             return false;
         }
 
